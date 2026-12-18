@@ -1,0 +1,6 @@
+{
+  "appId": "app.miatril",
+  "appName": "Mi Atril",
+  "webDir": "docs",
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,97 @@
+# Mi Atril
+
+**Mi Atril: tu cancionero libre y sin anuncios para tocar la guitarra.** Guardás tus canciones con los acordes sobre la letra y las leés desde el celular: transponé, poné el capo, cambiá entre cifrado hispano (Do, Re, Mi) e inglés (C, D, E), mirá cómo se toca cada acorde y exportá a PDF. Sin cuentas, sin servidor, sin rastreadores.
+
+[English version](README.en.md)
+
+| Biblioteca | Lector | Digitación | Modo oscuro |
+|---|---|---|---|
+| ![Biblioteca](screenshots/biblioteca.png) | ![Lector](screenshots/lector.png) | ![Digitación](screenshots/digitacion.png) | ![Modo oscuro](screenshots/lector-oscuro.png) |
+
+## Qué hace
+
+- **Acordes alineados sobre la letra**, con la letra ajustada al ancho de la pantalla para que no se corte nada.
+- **Transposición** de a semitonos, **capo** con sugerencia de formas cómodas (★) y cambio entre **cifrado hispano e inglés**.
+- **Sostenidos o bemoles, nunca mezclados.** Por defecto todo con sostenidos (Sib se muestra como La#); se puede cambiar en Ajustes.
+- **Afinador:** sección propia con guitarra (estándar, Drop D, medio tono y un tono abajo, DADGAD, Sol y Re abiertos), bajo, ukelele y cromático. La referencia de La4 se ajusta de 415 a 466 Hz, las notas pueden verse en Do Re Mi o C D E, y hay modo automático o de una cuerda, y nota de referencia. El audio se procesa en el dispositivo: no se guarda ni se envía.
+- **Modo acordes:** tocá un acorde de la canción y se abre su digitación para guitarra, con 3 a 6 variantes comunes (posición abierta, cejillas de las formas de Mi, La, Do, Sol y Re, versiones fáciles de 4 cuerdas y acordes de potencia). Elegís una con las miniaturas y la app la recuerda para la tira y el PDF. Todas las formas de la canción aparecen al inicio o al final, como prefieras.
+- **Autoscroll** con velocidad regulable, y la pantalla se mantiene encendida mientras lo usás.
+- **Exportar a PDF** (con los diagramas de acordes) y copiar como texto. Respaldo de toda la biblioteca en un archivo JSON.
+- **Editor** con vista previa. Entiende acordes sobre la letra y también [ChordPro](https://www.chordpro.org/).
+- **Movimiento cuidado:** las pantallas se deslizan con suavidad (el título de la canción viaja de la lista al lector), la hoja de acordes se abre con resorte y se cierra arrastrándola hacia abajo, y los botones responden al toque. Solo se animan propiedades baratas (`transform` y `opacity`) y todo se apaga si el sistema pide *reducir movimiento*.
+- **Funciona sin conexión** y se instala como app.
+- **IA opcional** (ver más abajo): pasar fotos de una canción a texto y buscar los acordes de una letra.
+
+## Usarla
+
+La versión web está en GitHub Pages: `https://TU-USUARIO.github.io/TU-REPOSITORIO/` (reemplazá por tu dirección cuando la publiques).
+
+### Instalarla como app
+
+- **Android (Chrome):** menú ⋮ → *Instalar app* o *Añadir a la pantalla de inicio*.
+- **iPhone / iPad (Safari):** botón Compartir → *Añadir a pantalla de inicio*.
+- **APK para Android:** en la sección *Releases* del repositorio hay un `MiAtril.apk`. Está firmado con una clave de depuración, así que Android pide permitir la instalación desde orígenes desconocidos. No está en Google Play.
+
+Una vez abierta la primera vez, la app queda guardada y funciona sin internet.
+
+### Tus datos
+
+Las canciones se guardan **solo en tu dispositivo** (almacenamiento del navegador o de la app). No hay servidor ni cuenta. Como el navegador puede borrar ese almacenamiento, exportá un respaldo de vez en cuando desde la sección *Respaldo* de la biblioteca.
+
+## IA opcional, con tu propia API key
+
+Dos funciones usan IA y **están apagadas hasta que pongas una API key** en *Ajustes de IA*. Podés usar **Anthropic (Claude), OpenAI, Google Gemini** o cualquier servidor **compatible con OpenAI** (OpenRouter, Groq, Ollama, LM Studio…):
+
+- **Desde foto:** sacás una foto o captura de una canción (con o sin acordes) y la pasa a texto con los acordes alineados.
+- **Buscar acordes con IA:** pegás solo la letra; identifica la canción, busca los acordes en la web y te propone la letra con los acordes y separada en estrofas. Siempre es una **propuesta para revisar de oído**: puede equivocarse y, si no encuentra acordes confiables, no los inventa.
+
+Cómo funciona y qué tener en cuenta:
+
+- La clave se guarda **solo en tu dispositivo** y se envía únicamente al proveedor elegido (`api.anthropic.com`, `api.openai.com`, `generativelanguage.googleapis.com` o la dirección que pongas), junto con la foto o la letra que quieras procesar. No pasa por ningún servidor del proyecto.
+- El uso se cobra a tu cuenta del proveedor. No uses tu clave en dispositivos compartidos.
+- La búsqueda web está disponible con Anthropic, OpenAI y Gemini (hay que tenerla habilitada en tu cuenta); con servidores compatibles no existe y los acordes salen de la memoria del modelo, así que la app avisa que hay que revisarlos. Si tu modelo no lee imágenes, el botón *Desde foto* no aparece.
+- Los nombres de modelo cambian seguido: se pueden editar y hay un botón *Probar conexión*. Las claves y el soporte de cada proveedor se probaron solo con respuestas simuladas, no con cuentas reales.
+- En claude.ai (el Artifact) la IA es siempre Claude, con tu cuenta, sin clave.
+- Usá la IA solo con material que tengas derecho a copiar para tu uso personal.
+
+## Publicar tu propia copia
+
+1. Hacé un *fork* o subí este repositorio a tu cuenta de GitHub.
+2. **Web:** *Settings → Pages → Build and deployment → Deploy from a branch → rama `main`, carpeta `/docs`*. En un minuto queda publicada.
+3. **APK:** pestaña *Actions → APK de Android → Run workflow*, o subí una etiqueta (`git tag v1.0.0 && git push --tags`) y el APK queda en *Releases*. También se puede descargar como artefacto de la ejecución.
+
+Si cambiás el código, regenerá la web con `python3 build.py` y subí también la carpeta `docs/` (la integración continua avisa si quedó desactualizada).
+
+## Desarrollo
+
+No hay dependencias de ejecución: el código es JavaScript sin bibliotecas.
+
+```
+app.src.html        interfaz (HTML, CSS y JS de la app)
+lib/chords.js       acordes: lectura, transposición, capo, importar texto, ChordPro
+lib/diagrams.js     digitaciones de guitarra (verificadas nota por nota en las pruebas)
+lib/tuner.js        afinador: detección de tono (NSDF), notas y afinaciones
+lib/pdf.js          generador de PDF propio
+standalone/         puente de la versión independiente: IA con API key, service worker, manifest, íconos
+build.py            arma docs/ (web) y dist/ (pruebas)
+tests/              pruebas
+docs/               web publicada (generada: no editar a mano)
+```
+
+```bash
+python3 build.py                 # genera docs/ y dist/
+npm test                         # lógica: acordes, digitaciones y PDF (necesita qpdf y poppler-utils)
+```
+
+Las pruebas de interfaz (`tests/ui.test.js`, `ui2`, `ai*`, `standalone`) usan [Playwright](https://playwright.dev/): `npm i --no-save playwright && npx playwright install chromium`, y luego `node tests/ui.test.js`. Las de IA usan una API simulada; no gastan saldo.
+
+## Contenido y límites
+
+- **El repositorio no incluye ni va a incluir un catálogo de canciones.** Los ejemplos son canciones tradicionales. Las letras y los acordes de la mayoría de las canciones tienen derechos de autor: cada persona usa sus propias canciones.
+- Por la misma razón, el proyecto **no incluye extractores ni descargadores** de otros sitios.
+- Las digitaciones son para guitarra en afinación estándar. Para acordes poco comunes se muestra una forma aproximada y se avisa.
+- Sin anuncios ni rastreadores, y así se pretende mantener.
+
+## Licencia
+
+Software libre bajo la [GNU General Public License v3.0 o posterior](LICENSE). Podés usarlo, estudiarlo, modificarlo y compartirlo; las versiones modificadas que distribuyas deben seguir siendo libres bajo la misma licencia.

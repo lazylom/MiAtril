@@ -1,0 +1,1697 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<title>Mi Atril</title>
+<meta name="claude:search" content="Mi Atril es una app para tocar la guitarra: guarda tus canciones con acordes sobre la letra, las transpone, cambia entre cifrado hispano (Do, Re, Mi) e inglés (C, D, E), calcula el capo, hace autoscroll y exporta a PDF. Se parece a La Cuerda o Ultimate Guitar pero sin anuncios ni muros de pago, y cada persona carga sus propias canciones. Diseño pensado para el celular en el atril, con modo oscuro.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Concepto: atril de ensayo. Papel frío y tinta, un solo azul para acordes y acciones. */
+  :root {
+    --bg: #F4F5F7; --surface: #FFFFFF; --surface2: #ECEEF2; --fg: #15181E; --muted: #596070;
+    --line: #D8DCE3; --accent: #2250D0; --accent-fg: #FFFFFF; --accent-soft: #E4EBFC;
+    --danger: #B3261E; --chord: #2250D0; --ok: #1C7A3E; --ok-soft: #DDF3E4;
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+    --dock-h: 0px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0F1217; --surface: #171B22; --surface2: #1F242D; --fg: #E7EAF0; --muted: #9AA3B3;
+      --line: #2B313C; --accent: #8CAAFF; --accent-fg: #0B1020; --accent-soft: #1D2740;
+      --danger: #FF8A80; --chord: #8CAAFF; --ok: #6BD48C; --ok-soft: #15301F; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0F1217; --surface: #171B22; --surface2: #1F242D; --fg: #E7EAF0; --muted: #9AA3B3;
+    --line: #2B313C; --accent: #8CAAFF; --accent-fg: #0B1020; --accent-soft: #1D2740;
+    --danger: #FF8A80; --chord: #8CAAFF; --ok: #6BD48C; --ok-soft: #15301F; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 var(--ui); }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); background: var(--bg); z-index: 30; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  #app { max-width: 820px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); display: flex; align-items: center; gap: 6px; min-height: 56px; border-bottom: 1px solid var(--line); }
+  .top .brand { font-weight: 700; font-size: 19px; letter-spacing: -.01em; flex: 1; min-width: 0; }
+  .top .ttl { flex: 1; min-width: 0; font-weight: 650; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ibtn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 10px; color: var(--fg); flex: none; }
+  .ibtn:hover { background: var(--surface2); }
+  .ibtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn:hover { background: var(--surface2); }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.danger { color: var(--danger); }
+  .btn[disabled] { opacity: .55; cursor: default; }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  main { padding-block: 16px calc(32px + var(--dock-h)); outline: none; }
+  h1 { font-size: 24px; line-height: 1.15; margin: 0 0 4px; letter-spacing: -.015em; text-wrap: balance; }
+  h2 { font-size: 13px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 28px 0 8px; font-weight: 700; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .search { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+  .list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; }
+  .row:last-child { border-bottom: 0; }
+  .row:hover { background: var(--surface2); }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t b { display: block; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t span { display: block; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .key { font: 700 13px var(--mono); color: var(--chord); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; flex: none; }
+  .empty { padding: 22px 16px; color: var(--muted); }
+  .note { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; margin: 12px 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 12px 0; }
+  .thumb { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); aspect-ratio: 3 / 4; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .rm { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; min-width: 32px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); }
+  .thumb .n { position: absolute; left: 6px; bottom: 6px; background: var(--bg); border-radius: 8px; padding: 1px 7px; font-size: 12px; font-weight: 650; }
+  .aipanel { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0; background: var(--card); }
+  .aipanel h3 { margin: 0 0 6px; font-size: 15px; }
+  .aipanel ul { margin: 6px 0; padding-left: 18px; font-size: 14px; }
+  .aipanel a { color: var(--accent); overflow-wrap: anywhere; }
+  .aiwarn { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+  .foot { margin-top: 28px; color: var(--muted); font-size: 13px; }
+
+  /* Lector */
+  .meta { margin-bottom: 10px; }
+  .by { color: var(--muted); margin: 0 0 8px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { font: 600 13px var(--ui); background: var(--surface2); border-radius: 999px; padding: 4px 10px; }
+  .pill b { font-family: var(--mono); color: var(--chord); }
+  .reader { font-family: var(--mono); font-size: var(--fs, 17px); overflow-x: auto; padding-block: 8px; }
+  .ln { white-space: pre; width: max-content; min-width: 100%; line-height: 1.35; }
+  .sg { display: inline-block; vertical-align: bottom; }
+  .sg .ch { display: block; height: 1.35em; font-weight: 700; color: var(--chord); padding-right: 1ch; }
+  .sg .tx { display: block; min-height: 1.35em; }
+  .ln.chords { font-weight: 700; color: var(--chord); }
+  .cm { font: 700 .72em var(--ui); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: .95em 0 .3em; }
+  .bl { height: .9em; }
+  .menu { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; margin: 8px 0 4px; display: grid; gap: 2px; }
+  .menu .btn { justify-content: flex-start; border: 0; background: transparent; }
+  .menu .btn:hover { background: var(--surface2); }
+
+  /* Dock */
+  .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .dock-in { max-width: 820px; margin: 0 auto; display: grid; gap: 8px; }
+  .drow { display: flex; gap: 8px; align-items: stretch; }
+  .tone { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .tone .ibtn { border-radius: 9px; font-size: 22px; font-weight: 600; }
+  .tone .val { min-width: 58px; text-align: center; line-height: 1.1; }
+  .tone .val b { display: block; font: 700 16px var(--mono); }
+  .tone .val small { color: var(--muted); font-size: 11px; }
+  select.capo { flex: 1; min-width: 0; min-height: 46px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
+  .drow .btn { flex: 1; }
+  .panel { display: grid; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+  .seg-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+  .seg-label { font-weight: 600; font-size: 13px; color: var(--muted); min-width: 84px; }
+  .seg { display: flex; flex: 1; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg-b { flex: 1; min-height: 40px; border: 0; background: var(--bg); font-weight: 600; font-size: 14px; border-right: 1px solid var(--line); }
+  .seg-b:last-child { border-right: 0; }
+  .seg-b[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+  input[type=range] { flex: 1; accent-color: var(--accent); min-height: 40px; }
+  .toast { z-index: 60; position: fixed; left: 50%; bottom: calc(var(--dock-h) + 16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; max-width: calc(100% - 32px); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40; text-align: center; }
+  .toast.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+
+  /* Barra de secciones */
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .tabs-in { display: flex; max-width: 820px; margin: 0 auto; }
+  .tab { flex: 1; min-height: 58px; border: 0; background: transparent; display: grid; justify-items: center; align-content: center; gap: 1px; font-size: 12px; font-weight: 650; color: var(--muted); padding: 4px 0 6px; }
+  .tab .ic { width: 52px; height: 30px; border-radius: 15px; display: grid; place-items: center; position: relative; }
+  .tab .ic::before { content: ""; position: absolute; inset: 0; border-radius: 15px; background: var(--accent-soft); opacity: 0; scale: .6; }
+  .tab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; position: relative; }
+  .tab[aria-current="page"] { color: var(--accent); }
+  .tab[aria-current="page"] .ic::before { opacity: 1; scale: 1; }
+  .tab:focus-visible { outline-offset: -3px; }
+
+  /* Afinador */
+  .tuner { display: grid; gap: 14px; }
+  .tn-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 12px 16px; text-align: center; }
+  .tn-gauge { width: 100%; max-width: 360px; margin: 0 auto; display: block; }
+  .tn-gauge svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .tn-gauge .tk { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+  .tn-gauge .tk.mj { stroke: var(--fg); stroke-width: 3; }
+  .tn-gauge .zone { stroke: var(--ok); stroke-width: 10; fill: none; opacity: .28; stroke-linecap: round; }
+  .tn-gauge .lb { fill: var(--muted); font: 600 12px var(--ui); text-anchor: middle; }
+  .tn-gauge .needle line { stroke: var(--fg); stroke-width: 4; stroke-linecap: round; }
+  .tn-gauge .needle circle { fill: var(--fg); }
+  .tn-gauge .needle { transform-origin: 160px 160px; transform: rotate(0deg); transition: opacity var(--d3) ease-out; }
+  .tuner.idle .needle { opacity: .3; }
+  .tuner.ok .needle line { stroke: var(--ok); }
+  .tuner.ok .needle circle { fill: var(--ok); }
+  .tuner.ok .zone { opacity: .7; }
+  .tn-name { font: 700 76px/1 var(--ui); letter-spacing: -.03em; margin: -6px 0 2px; min-height: 76px; display: flex; justify-content: center; align-items: flex-start; gap: 4px; }
+  .tn-name .o { font-size: 26px; margin-top: 10px; color: var(--muted); letter-spacing: 0; }
+  .tuner.idle .tn-name { color: var(--muted); }
+  .tuner.ok .tn-name { color: var(--ok); }
+  .tn-state { font-weight: 650; font-size: 17px; min-height: 26px; }
+  .tuner.ok .tn-state { color: var(--ok); }
+  .tn-meta { color: var(--muted); font: 600 13px var(--mono); min-height: 20px; }
+  .tn-msg { color: var(--muted); font-size: 14px; min-height: 20px; text-align: center; margin: 0; }
+  .tn-strings { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .tn-s { min-width: 48px; min-height: 52px; padding: 4px 8px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font: 700 17px var(--ui); display: grid; justify-items: center; align-content: center; position: relative; }
+  .tn-s small { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: -1px; }
+  .tn-s[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .tn-s.hit { border-color: var(--fg); }
+  .tn-s.done { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+  .tn-s.done::after { content: "✓"; position: absolute; top: -7px; right: -6px; width: 18px; height: 18px; border-radius: 9px; background: var(--ok); color: var(--bg); font: 700 12px/18px var(--ui); }
+  .tn-ctl { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tn-ctl .btn { flex: 1; min-width: 140px; }
+  .tn-a4 { display: flex; align-items: center; gap: 8px; }
+  .tn-a4 .val { min-width: 84px; text-align: center; font: 700 17px var(--mono); }
+  .tn-set { display: grid; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .mas-list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .mas-list .row { min-height: 56px; }
+  .mas-p { color: var(--muted); font-size: 14px; margin: 8px 2px 0; }
+
+  /* Editor */
+  .field { display: grid; gap: 6px; margin-bottom: 12px; }
+  .field label { font-weight: 600; font-size: 13px; color: var(--muted); }
+  .inp { width: 100%; min-height: 46px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+  textarea.inp { padding: 12px 14px; font-family: var(--mono); font-size: 14px; line-height: 1.4; min-height: 260px; resize: vertical; white-space: pre; overflow: auto; }
+  .two { display: grid; grid-template-columns: 1fr 120px; gap: 10px; }
+  .warn { color: var(--danger); font-size: 14px; margin: 6px 0 0; }
+  .prev { border: 1px dashed var(--line); border-radius: 12px; padding: 4px 12px; background: var(--surface); }
+
+  /* Diagramas de acordes */
+  .dg { display: block; max-width: 100%; height: auto; }
+  .dg .dg-l { stroke: var(--muted); stroke-width: 1; }
+  .dg .dg-nut { stroke: var(--fg); stroke-width: 3.2; }
+  .dg .dg-o { fill: none; stroke: var(--fg); stroke-width: 1.4; }
+  .dg .dg-x { fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; }
+  .dg .dg-d { fill: var(--chord); }
+  .dg .dg-bar { stroke: var(--chord); stroke-width: 12.4; stroke-linecap: round; }
+  .dg .dg-f { fill: var(--accent-fg); font: 700 9px var(--ui); }
+  .dg .dg-b { fill: var(--muted); font: 600 9px var(--ui); }
+  .stripwrap h2 { margin: 18px 0 4px; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; scroll-snap-type: x proximity; }
+  .cd { flex: none; width: 84px; display: grid; justify-items: center; gap: 2px; padding: 8px 4px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); scroll-snap-align: start; }
+  .cd:hover { background: var(--surface2); }
+  .cd b { font: 700 15px var(--mono); color: var(--chord); }
+  .reader.tap .ch, .reader.tap .ln.chords span { cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--chord) 40%, transparent); }
+  .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; background: rgba(8, 10, 14, .5); }
+  .sheet[hidden] { display: none; }
+  .sheet-p { width: 100%; max-width: 820px; margin: 0 auto; background: var(--surface); border-radius: 16px 16px 0 0; padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); max-height: 92%; overflow-y: auto; }
+  .sheet-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sheet-h .nm { font: 700 28px var(--mono); color: var(--chord); }
+  .sheet-d { display: grid; justify-items: center; gap: 6px; margin: 4px 0 10px; }
+  .sheet-d .dg { width: 190px; }
+  .sheet-d code { font: 700 17px var(--mono); letter-spacing: .08em; }
+  .sheet-note { margin: 4px 0; color: var(--muted); font-size: 14px; }
+  .vth { display: flex; gap: 8px; margin: 10px 0 2px; padding: 2px 2px 6px; overflow-x: auto; scroll-snap-type: x proximity; }
+  .vth button { flex: none; width: 58px; padding: 4px 2px 2px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); scroll-snap-align: center; display: grid; justify-items: center; cursor: pointer; color: inherit; }
+  .vth button[aria-pressed="true"] { border-color: var(--chord); background: var(--surface2); }
+  .vth button:focus-visible { outline: 2px solid var(--chord); outline-offset: 2px; }
+  .sheet-n { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .cap { flex: 1; text-align: center; color: var(--muted); font-size: 13px; }
+  .btn.tog[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .btn.grow2 { flex: 1.6; }
+  .ibtn.bord { border: 1px solid var(--line); background: var(--bg); height: 46px; width: 46px; }
+  .spdrow { display: flex; align-items: center; gap: 4px; }
+  .spdrow .seg-label { min-width: 74px; }
+  .spdval { min-width: 26px; text-align: center; font: 700 15px var(--mono); }
+  /* ---------- movimiento ----------
+     Reglas: solo transform y opacity; entradas 200-320 ms, salidas mas cortas; el resorte (linear) solo para lo que "aterriza"
+     (hoja de acordes, tarjetas, valor del tono); todo lo que se mueve se apaga con prefers-reduced-motion. */
+  :root { --d1: 120ms; --d2: 200ms; --d3: 320ms; --out: cubic-bezier(.22, 1, .36, 1); --in: cubic-bezier(.4, 0, 1, 1); --spring: cubic-bezier(.34, 1.45, .64, 1); }
+  @supports (transition-timing-function: linear(0, 1)) { :root { --spring: linear(0, 0.031, 0.11, 0.219, 0.344, 0.472, 0.596, 0.709, 0.808, 0.89, 0.956, 1.006, 1.042, 1.065, 1.079, 1.083, 1.082, 1.076, 1.067, 1.057, 1.047, 1.036, 1.026, 1.018, 1.011, 1.005, 1, 0.997, 0.995, 0.994, 0.993, 0.993, 0.993, 0.994, 0.995, 1); } }
+  * { -webkit-tap-highlight-color: transparent; }
+  .btn, .ibtn, .seg-b, .row, .cd { transition: background-color var(--d1) ease-out, border-color var(--d1) ease-out, color var(--d1) ease-out, scale var(--d2) var(--out); }
+  .row:active { background: var(--surface2); }
+  .toast { translate: 0 12px; transition: opacity var(--d2) var(--out), translate var(--d3) var(--spring); }
+  .toast.on { translate: 0 0; }
+  .sheet-grip-w { height: 26px; margin: -8px 0 0; display: grid; place-items: center; touch-action: none; cursor: grab; }
+  .sheet-grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); }
+  .sheet-d .dgw { display: inline-block; }
+  .prog { height: 4px; border-radius: 2px; background: var(--accent-soft); overflow: hidden; position: relative; margin: 10px 0; }
+  .prog::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 2px; background: var(--accent); opacity: .55; }
+  .sk-row { display: grid; gap: 8px; padding: 14px; border-bottom: 1px solid var(--line); }
+  .sk-row:last-child { border-bottom: 0; }
+  .sk-l { display: block; height: 13px; width: 55%; border-radius: 6px; background: var(--surface2); }
+  .sk-l.s { height: 10px; width: 32%; }
+  #main:focus { outline: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:active, .cd:active, .seg-b:active { scale: .965; }
+    .ibtn:active { scale: .88; }
+    @keyframes rise { from { opacity: 0; translate: 0 10px; } }
+    @keyframes pop { from { opacity: 0; scale: .86; } }
+    @keyframes fadein { from { opacity: 0; } }
+    @keyframes fadeout { to { opacity: 0; } }
+    @keyframes sheet-in { from { translate: 0 100%; } }
+    @keyframes sheet-out { to { translate: 0 100%; } }
+    @keyframes bump { from { scale: 1.3; } }
+    @keyframes from-r { from { opacity: 0; translate: 22px 0; } }
+    @keyframes from-l { from { opacity: 0; translate: -22px 0; } }
+    @keyframes bar { from { translate: -100%; } to { translate: 260%; } }
+    @keyframes shimmer { 50% { opacity: .45; } }
+    .list .row.in { animation: rise var(--d3) var(--out) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
+    .strip .cd.in { animation: pop 460ms var(--spring) backwards; animation-delay: calc(var(--i, 0) * 50ms + 90ms); }
+    .panel.in, .spdrow.in, .aipanel.in { animation: rise var(--d2) var(--out); }
+    .tone .val b.bump { animation: bump 380ms var(--spring); }
+    .sheet.open { animation: fadein var(--d2) var(--out); }
+    .sheet.open .sheet-p { animation: sheet-in 520ms var(--spring); }
+    .sheet.closing { animation: fadeout 190ms var(--in) forwards; }
+    .sheet.closing .sheet-p { animation: sheet-out 210ms var(--in) forwards; }
+    .sheet-d .dgw.swap-r { animation: from-r var(--d3) var(--out); }
+    .sheet-d .dgw.swap-l { animation: from-l var(--d3) var(--out); }
+    .prog::after { animation: bar 1.15s cubic-bezier(.45, 0, .55, 1) infinite; }
+    .sk-l { animation: shimmer 1.3s ease-in-out infinite; }
+    /* entre pantallas: la nueva entra con un desplazamiento corto; la vieja se va rapido */
+    ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+    :root[data-nav="forward"]::view-transition-old(root) { animation: vt-out-f 170ms var(--in) both; }
+    :root[data-nav="forward"]::view-transition-new(root) { animation: vt-in-f var(--d3) var(--out) both; }
+    :root[data-nav="back"]::view-transition-old(root) { animation: vt-out-b 170ms var(--in) both; }
+    :root[data-nav="back"]::view-transition-new(root) { animation: vt-in-b var(--d3) var(--out) both; }
+    @keyframes vt-out-f { to { opacity: 0; transform: translateX(-26px); } }
+    @keyframes vt-in-f { from { opacity: 0; transform: translateX(40px); } }
+    @keyframes vt-out-b { to { opacity: 0; transform: translateX(26px); } }
+    @keyframes vt-in-b { from { opacity: 0; transform: translateX(-40px); } }
+    ::view-transition-group(song-title) { animation-duration: 380ms; animation-timing-function: var(--out); }
+    ::view-transition-group(vt-top) { animation-duration: 0s; }
+    ::view-transition-old(vt-top), ::view-transition-new(vt-top) { animation-duration: 170ms; }
+    ::view-transition-new(vt-dock):only-child { animation: vt-dock-in 460ms var(--spring) both; }
+    ::view-transition-old(vt-dock):only-child { animation: vt-dock-out 190ms var(--in) both; }
+    @keyframes vt-dock-in { from { transform: translateY(100%); } }
+    @keyframes vt-dock-out { to { transform: translateY(100%); } }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tn-gauge .needle { transition: transform 420ms var(--spring), opacity var(--d3) ease-out; }
+    .tab .ic::before { transition: opacity var(--d2) ease-out, scale 380ms var(--spring); }
+    .tab svg { transition: scale 380ms var(--spring); }
+    .tab[aria-current="page"] svg { scale: 1.08; }
+    .tab:active svg { scale: .9; }
+    .tn-name.pop .n { animation: tn-pop 360ms var(--spring); }
+    .tn-s { transition: background-color var(--d2) ease-out, border-color var(--d2) ease-out, scale 380ms var(--spring); }
+    .tn-s.done { animation: tn-done 520ms var(--spring); }
+    .tn-s:active { scale: .94; }
+    .tn-card { animation: pop 460ms var(--spring) backwards; }
+    @keyframes tn-pop { from { transform: translateY(8px) scale(.9); opacity: .2; } }
+    @keyframes tn-done { 40% { scale: 1.14; } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tn-gauge .needle { transition: none; }
+    .prog::after { width: 100%; opacity: .35; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+</style>
+
+<div id="app">
+  <header class="top" id="top"></header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div class="dock" id="dock" hidden></div>
+<nav class="tabs" id="tabs" aria-label="Secciones" hidden></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet" id="sheet" hidden></div>
+<input type="file" id="file" class="sr" tabindex="-1" aria-hidden="true" accept=".txt,.cho,.chordpro,.pro,.crd,.md,.json,text/plain,application/json">
+
+<script>
+/*__CHORDS__*/
+</script>
+<script>
+/*__PDF__*/
+</script>
+<script>
+/*__DIAGRAMS__*/
+</script>
+<script>
+/*__TUNER__*/
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = window.Chords;
+  var PDF = window.CancioneroPdf;
+
+  /* ---------- utilidades ---------- */
+  function h(tag, props) {
+    var e = document.createElement(tag);
+    if (props) for (var k in props) {
+      var v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+    return e;
+  }
+  function add(e, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(e, x); }); return; }
+    e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  }
+  function $(s, r) { return (r || document).querySelector(s); }
+  var memStore = {};
+  var store = {
+    get: function (k, d) {
+      try { var v = localStorage.getItem(k); if (v != null) return JSON.parse(v); } catch (e) { /* sin almacenamiento */ }
+      return k in memStore ? memStore[k] : d;
+    },
+    set: function (k, v) {
+      memStore[k] = v;
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+    }
+  };
+  var ICON = {
+    back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+    more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
+    play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
+    sliders: '<svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    grid: '<svg viewBox="0 0 24 24"><path d="M6 4v16M12 4v16M18 4v16M4 8h16M4 14h16"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    file: '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>',
+    camera: '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    list: '<svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h9"/></svg>',
+    tuner: '<svg viewBox="0 0 24 24"><path d="M4.5 16a8 8 0 0115 0"/><path d="M12 16l3.5-6"/><circle cx="12" cy="16" r="1.2"/><path d="M4 20h16"/></svg>',
+    theme: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16" /><path d="M12 4a8 8 0 010 16z" fill="currentColor"/></svg>'
+  };
+  function icon(n, extra) { return h('span', { html: ICON[n], 'aria-hidden': 'true', style: extra || null }); }
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+  function newId() { return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function clean(s) { return String(s || '').replace(/[{}\r\n]/g, ' ').trim(); }
+  function fmtT(t) { return t > 0 ? '+' + t : t < 0 ? '−' + Math.abs(t) : '0'; }
+
+  function reduced() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  var toastTimer;
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2800);
+  }
+
+  /* ---------- canciones de ejemplo (propias o tradicionales) ---------- */
+  var EXAMPLES = [
+    { id: 'ej-arroz', ex: true, title: 'Arroz con leche', artist: 'Tradicional', capo: 0,
+      body: '[Sol]Arroz con leche, me quiero ca[Re7]sar\ncon una señorita de la capi[Sol]tal\nque sepa coser, que sepa bor[Re7]dar\nque sepa abrir la puerta para ir a ju[Sol]gar' },
+    { id: 'ej-cumple', ex: true, title: 'Cumpleaños feliz', artist: 'Tradicional', capo: 0,
+      body: '[Do]Cumpleaños fe[Sol7]liz, te de[Do]seamos a [Fa]ti\n[Do]Cumpleaños que[Sol7]rido, cumple[Do]años feliz' },
+    { id: 'ej-pollitos', ex: true, title: 'Los pollitos dicen', artist: 'Tradicional', capo: 0,
+      body: '{comment: Intro}\n[La] [Do#m] [Sim] [Mi]\n\n[La]Los pollitos dicen: [Mi]pío, pío, pío,\ncuando tienen [La]hambre, cuando tienen [Mi]frío.\n\nLa gallina busca el [La]maíz y el trigo,\nles da la comida y les presta [Mi]abrigo.\n\nBajo sus dos alas, [La]acurrucaditos,\nhasta el otro día [Mi]duermen los pollitos.' }/*__EXTRA_EXAMPLES__*/
+  ];
+
+  /* ---------- estado ---------- */
+  function loadPrefs() {
+    var st = store.get('cancionero.prefs', {}) || {};
+    var p = Object.assign({ notation: 'orig', acc: 'sharp', size: 17, fit: true, speed: 4, theme: 'auto', chordMode: true, diagPos: 'start' }, st);
+    if (st.v !== 2) p.acc = 'sharp'; // preferencia por defecto: todo con sostenidos
+    p.v = 2;
+    if (!(p.speed >= 1 && p.speed <= 10)) p.speed = 4;
+    return p;
+  }
+  var S = {
+    songs: [], loaded: false, repo: null, localRepo: null, q: '',
+    route: { name: 'lista' }, view: { t: 0, capo: null },
+    prefs: loadPrefs(), voicePick: store.get('cancionero.voicings', {}) || {},
+    settingsOpen: false, menuOpen: false, confirmDel: false, draft: null, waiting: false, lastKey: '',
+    sheet: null, sheetFrom: null, speedShown: false
+  };
+  var DL = null; // capacidad de descargas, si la hay
+  var AI = null, AIlim = null; // capacidad 'sample' (IA) y sus limites, si la hay
+  var PHOTOS = [], AICTL = null, AIBUSY = false;
+  function savePrefs() { store.set('cancionero.prefs', S.prefs); }
+  S.tuner = (function () {
+    var t = Object.assign({ tuning: 'guitar', mode: 'auto', a4: 440, notation: 'app', idx: 0 }, store.get('cancionero.tuner', {}) || {});
+    t.a4 = window.Tuner.clampA4(t.a4);
+    if (['auto', 'manual'].indexOf(t.mode) < 0) t.mode = 'auto';
+    if (['app', 'es', 'en'].indexOf(t.notation) < 0) t.notation = 'app';
+    return t;
+  })();
+  function saveTuner() { store.set('cancionero.tuner', S.tuner); }
+  function applyTheme() {
+    var r = document.documentElement;
+    if (S.prefs.theme === 'light' || S.prefs.theme === 'dark') r.setAttribute('data-theme', S.prefs.theme);
+    else r.removeAttribute('data-theme');
+  }
+
+  /* ---------- almacenamiento (repositorio) ---------- */
+  function LocalRepo() {
+    var KEY = 'cancionero.v1.songs';
+    var songs = store.get(KEY, []);
+    if (!Array.isArray(songs)) songs = [];
+    var subs = [];
+    function emit() { subs.forEach(function (f) { f(songs.slice()); }); }
+    var ok = true;
+    try { localStorage.setItem('cancionero.probe', '1'); localStorage.removeItem('cancionero.probe'); } catch (e) { ok = false; }
+    return {
+      kind: 'local', persistent: ok,
+      subscribe: function (cb) { subs.push(cb); cb(songs.slice()); },
+      save: function (s) {
+        var i = songs.findIndex(function (x) { return x.id === s.id; });
+        if (i >= 0) songs[i] = s; else songs.push(s);
+        store.set(KEY, songs); emit(); return Promise.resolve();
+      },
+      remove: function (id) {
+        songs = songs.filter(function (x) { return x.id !== id; });
+        store.set(KEY, songs); emit(); return Promise.resolve();
+      },
+      all: function () { return songs.slice(); },
+      clear: function () { songs = []; store.set(KEY, songs); emit(); }
+    };
+  }
+  function plain(s) { return { title: s.title || '', artist: s.artist || '', capo: s.capo | 0, body: s.body || '', updatedAt: s.updatedAt || Date.now() }; }
+  function DbRepo(db, uid) {
+    var col = db.collection('data/users/' + uid);
+    return {
+      kind: 'cuenta', persistent: true,
+      subscribe: function (cb, onErr) {
+        var first = false;
+        var timer = setTimeout(function () { if (!first) toast('Tu biblioteca tarda en responder…'); }, 10000);
+        col.onSnapshot(function (snap) {
+          first = true; clearTimeout(timer);
+          cb(snap.docs.map(function (d) { var x = Object.assign({}, d.data()); x.id = d.id; return x; }));
+        }, function (e) { clearTimeout(timer); if (onErr) onErr(e); });
+      },
+      save: function (s) { return col.doc(s.id).set(plain(s)); },
+      remove: function (id) { return col.doc(id).delete(); }
+    };
+  }
+  function writeFail(e) {
+    var code = e && e.code;
+    toast(code === 'invalid_argument' ? 'No tenés permiso para guardar acá. Probá con un respaldo.' : code === 'quota_exceeded' ? 'No hay más espacio en la biblioteca.' : 'No se pudo guardar. Probá de nuevo.');
+  }
+
+  function onSongs(list) {
+    var prevSig = '';
+    var cur = S.route.name === 'leer' ? findSong(S.route.id) : null;
+    if (cur) prevSig = JSON.stringify(plain(cur));
+    S.songs = list;
+    var first = !S.loaded;
+    S.loaded = true;
+    var name = S.route.name;
+    if (name === 'lista') { render(); return; }
+    if (first && S.waiting) { S.waiting = false; render(); return; }
+    if (name === 'leer') {
+      var now = findSong(S.route.id);
+      if (!now) { go({ name: 'lista' }); return; }
+      if (JSON.stringify(plain(now)) !== prevSig) render();
+    }
+  }
+  function onDbError() {
+    toast('No se pudo leer tu biblioteca. Uso este navegador por ahora.');
+    S.repo = S.localRepo;
+    S.localRepo.subscribe(onSongs);
+  }
+  function loadAI() {
+    AI = null; AIlim = null;
+    if (!(window.claude && typeof window.claude.use === 'function')) return Promise.resolve();
+    return window.claude.use('sample').then(function (sm) {
+      if (!sm) return null;
+      return sm.limits().then(function (l) { AI = sm; AIlim = l || {}; });
+    }).catch(function () { /* sin IA */ }).then(function () {
+      var a = document.activeElement;
+      if (S.route.name === 'lista' && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) render();
+    });
+  }
+  function pickBackend() {
+    S.localRepo = LocalRepo();
+    function useLocal() { S.repo = S.localRepo; S.localRepo.subscribe(onSongs); }
+    if (!(window.claude && typeof window.claude.use === 'function')) { useLocal(); return; }
+    window.claude.use('downloads').then(function (d) { DL = d; }).catch(function () {});
+    loadAI();
+    var done = false;
+    var timer = setTimeout(function () { if (!done) { done = true; useLocal(); } }, 5000);
+    (async function () {
+      try {
+        var db = await window.claude.use('db');
+        var user = await window.claude.use('user');
+        var uid = user ? await user.id() : null;
+        if (done) return;
+        done = true; clearTimeout(timer);
+        if (db && uid) { S.repo = DbRepo(db, uid); S.repo.subscribe(onSongs, onDbError); }
+        else useLocal();
+      } catch (e) {
+        if (!done) { done = true; clearTimeout(timer); useLocal(); }
+      }
+    })();
+  }
+
+  function findSong(id) {
+    for (var i = 0; i < S.songs.length; i++) if (S.songs[i].id === id) return S.songs[i];
+    for (var j = 0; j < EXAMPLES.length; j++) if (EXAMPLES[j].id === id) return EXAMPLES[j];
+    return null;
+  }
+  function buildText(s) {
+    var head = [];
+    if (s.title) head.push('{title: ' + clean(s.title) + '}');
+    if (s.artist) head.push('{artist: ' + clean(s.artist) + '}');
+    if (s.capo) head.push('{capo: ' + (s.capo | 0) + '}');
+    return head.concat([s.body || '']).join('\n');
+  }
+  function stripMeta(body) {
+    var meta = {};
+    var out = String(body || '').replace(/\r\n?/g, '\n').split('\n').filter(function (l) {
+      var m = /^\s*\{\s*(title|t|artist|capo)\s*:\s*(.*?)\s*\}\s*$/i.exec(l);
+      if (!m) return true;
+      var k = m[1].toLowerCase();
+      meta[k === 't' ? 'title' : k] = m[2];
+      return false;
+    });
+    return { body: out.join('\n'), meta: meta };
+  }
+  function viewOpts() { return { transpose: S.view.t, capo: S.view.capo, notation: S.prefs.notation, acc: S.prefs.acc }; }
+
+  /* ---------- rutas ---------- */
+  function routeKey(r) { return ['lista', 'afinador', 'mas', 'nueva', 'foto', 'ia'].indexOf(r.name) >= 0 ? r.name : r.name + '-' + r.id; }
+  function parseHash() {
+    var x = (location.hash || '').replace(/^#/, '');
+    if (x === 'nueva') return { name: 'nueva' };
+    if (x === 'foto') return { name: 'foto' };
+    if (x === 'ia') return { name: 'ia' };
+    if (x === 'afinador') return { name: 'afinador' };
+    if (x === 'mas') return { name: 'mas' };
+    var m = /^(leer|editar)-([A-Za-z0-9_-]+)$/.exec(x);
+    return m ? { name: m[1], id: m[2] } : { name: 'lista' };
+  }
+  /* Transicion entre vistas con la View Transitions API (mismo documento). Sin soporte o con
+     "reducir movimiento" se actualiza al instante. Se nombran solo unos pocos elementos. */
+  var NAV_DEPTH = { lista: 0, afinador: 0, mas: 0, leer: 1, nueva: 1, foto: 1, ia: 1, editar: 2 };
+  function transition(update, dir, names, done) {
+    names = (names || []).filter(function (n) { return n && n.el; });
+    function finish() {
+      names.forEach(function (n) { n.el.style.viewTransitionName = ''; });
+      delete document.documentElement.dataset.nav;
+      if (done) done();
+    }
+    if (!document.startViewTransition || reduced()) { update(); finish(); return; }
+    names.forEach(function (n) { n.el.style.viewTransitionName = n.name; });
+    document.documentElement.dataset.nav = dir;
+    var t;
+    try { t = document.startViewTransition(function () { update(); names.forEach(function (n) { if (n.late) { var e = n.late(); if (e) { e.style.viewTransitionName = n.name; names.push({ el: e, name: n.name }); } } }); }); }
+    catch (e) { update(); finish(); return; }
+    var noop = function () { /* transicion omitida */ };
+    t.ready.catch(noop); t.updateCallbackDone.catch(noop);
+    t.finished.then(finish, finish);
+  }
+  function songTitleEl(id) { return id ? document.querySelector('.row[data-sid="' + id + '"] b') : null; }
+  function navigate(from, r) {
+    S.route = r;
+    var dir = (r.name !== 'lista' && NAV_DEPTH[r.name] >= NAV_DEPTH[from.name]) ? 'forward' : 'back';
+    if (NAV_DEPTH[r.name] === 0 && NAV_DEPTH[from.name] === 0) dir = 'fade'; // entre secciones: fundido
+    var names = [{ el: $('#top'), name: 'vt-top' }, { el: $('#dock'), name: 'vt-dock' }];
+    if (from.name === 'lista' && r.name === 'leer') names.push({ el: songTitleEl(r.id), name: 'song-title', late: function () { return document.querySelector('#main h1'); } });
+    if (from.name === 'leer' && r.name === 'lista') names.push({ el: document.querySelector('#main h1'), name: 'song-title', late: function () { return songTitleEl(from.id); } });
+    transition(function () { render(); }, dir, names, function () {
+      var a = document.activeElement;
+      if (!a || a === document.body) { try { $('#main').focus({ preventScroll: true }); } catch (e) { /* sin foco */ } }
+    });
+  }
+  function go(r) {
+    var from = S.route;
+    if (S.rendering || routeKey(r) === routeKey(from)) { S.route = r; render(); }
+    else navigate(from, r);
+    try { var k = '#' + routeKey(r); if (location.hash !== k) location.hash = k; } catch (e) { /* sin hash */ }
+  }
+  window.addEventListener('hashchange', function () {
+    var r = parseHash();
+    if (routeKey(r) !== routeKey(S.route)) navigate(S.route, r);
+  });
+
+  /* ---------- dibujo de canciones ---------- */
+  function renderLines(box, v, tap) {
+    box.textContent = '';
+    v.lines.forEach(function (l) {
+      if (l.kind === 'blank') box.appendChild(h('div', { class: 'bl' }));
+      else if (l.kind === 'comment') box.appendChild(h('div', { class: 'cm' }, l.text));
+      else if (l.kind === 'chords') {
+        var d = h('div', { class: 'ln chords' });
+        l.items.forEach(function (it, i) {
+          d.appendChild(h('span', tap ? { 'data-chord': it.chord } : null, it.chord));
+          if (i < l.items.length - 1) d.appendChild(document.createTextNode('  '));
+        });
+        box.appendChild(d);
+      } else {
+        var has = l.segs.some(function (s) { return s.chord; });
+        var ln = h('div', { class: 'ln' });
+        l.segs.forEach(function (s) {
+          var sg = h('span', { class: 'sg' });
+          if (has) sg.appendChild(h('span', { class: 'ch', 'data-chord': (tap && s.chord) ? s.chord : null }, s.chord || '​'));
+          sg.appendChild(h('span', { class: 'tx' }, s.text || '​'));
+          ln.appendChild(sg);
+        });
+        box.appendChild(ln);
+      }
+    });
+  }
+  function fitTo(box, base) {
+    box.style.setProperty('--fs', base + 'px');
+    if (!S.prefs.fit) return;
+    var avail = box.clientWidth, maxW = 0;
+    box.querySelectorAll('.ln').forEach(function (n) { if (n.scrollWidth > maxW) maxW = n.scrollWidth; });
+    if (avail > 0 && maxW > avail) box.style.setProperty('--fs', (Math.floor(Math.max(9, base * avail / maxW) * 10) / 10) + 'px');
+  }
+  function fit() { var r = $('#reader'); if (r) fitTo(r, S.prefs.size); }
+  var rz;
+  window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(fit, 120); });
+
+  /* ---------- archivos ---------- */
+  function saveFile(name, data, mime) {
+    if (DL) {
+      DL.save({ filename: name, data: data }).then(function () { toast('Archivo guardado'); }).catch(function (e) {
+        if (e && e.code === 'declined') return;
+        toast('No se pudo guardar el archivo en este dispositivo.');
+      });
+      return;
+    }
+    try {
+      var url = URL.createObjectURL(new Blob([data], { type: mime }));
+      var a = h('a', { href: url, download: name });
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    } catch (e) { toast('No se pudo guardar el archivo.'); }
+  }
+  function safeName(s) { return String(s || 'cancion').replace(/[^\p{L}\p{N} ._-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'cancion'; }
+
+  function exportPdf(song) {
+    var v = C.view(buildText(song), viewOpts());
+    var info = '';
+    if (v.info.soundKey) {
+      info = 'Suena en ' + v.info.soundKey;
+      if (v.info.capo > 0) info += '  |  Formas de ' + v.info.shapeKey + ' con capo ' + v.info.capo;
+    }
+    var bytes = PDF.build({ title: song.title || 'Sin título', artist: song.artist, info: info, lines: C.toPlainLines(v), diagrams: S.prefs.chordMode ? diagramItems(v) : [], diagramsAt: S.prefs.diagPos });
+    saveFile(safeName(song.title) + (v.info.soundKey ? ' - ' + safeName(v.info.soundKey) : '') + '.pdf', bytes, 'application/pdf');
+  }
+  function copyText(song) {
+    var v = C.view(buildText(song), viewOpts());
+    var txt = (song.title || '') + (song.artist ? ' - ' + song.artist : '') + '\n\n' + C.toPlainText(v);
+    function fallback() {
+      var ta = h('textarea', { class: 'sr' }); ta.value = txt; document.body.appendChild(ta); ta.select();
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove(); toast(ok ? 'Copiada como texto' : 'No se pudo copiar');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Copiada como texto'); }, fallback);
+    else fallback();
+  }
+  function exportBackup() {
+    var songs = S.songs.map(function (s) { return { id: s.id, title: s.title, artist: s.artist, capo: s.capo | 0, body: s.body, updatedAt: s.updatedAt }; });
+    var d = new Date();
+    saveFile('mi-atril-respaldo-' + d.toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'cancionero', version: 1, songs: songs }, null, 1), 'application/json');
+  }
+  function importFile(file) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      var text = String(rd.result || '');
+      var data = null;
+      if (/\.json$/i.test(file.name) || /^\s*\{\s*"app"\s*:\s*"cancionero"/.test(text)) { try { data = JSON.parse(text); } catch (e) { data = null; } }
+      if (data && data.app === 'cancionero' && Array.isArray(data.songs)) {
+        var n = 0, chain = Promise.resolve();
+        data.songs.forEach(function (s) {
+          if (!s || !s.body) return;
+          n++;
+          var rec = { id: /^[A-Za-z0-9_-]+$/.test(s.id || '') ? s.id : newId(), title: String(s.title || 'Sin título'), artist: String(s.artist || ''), capo: s.capo | 0, body: String(s.body), updatedAt: Date.now() };
+          chain = chain.then(function () { return S.repo.save(rec); });
+        });
+        chain.then(function () { toast(n ? 'Importadas ' + n + ' canciones' : 'El archivo no tiene canciones'); }, writeFail);
+        return;
+      }
+      S.draft = { title: file.name.replace(/\.[^.]+$/, ''), body: text };
+      go({ name: 'nueva' });
+    };
+    rd.onerror = function () { toast('No se pudo leer el archivo.'); };
+    rd.readAsText(file);
+  }
+  $('#file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (f) importFile(f);
+    e.target.value = '';
+  });
+  function pickFile() { $('#file').click(); }
+
+  /* ---------- autoscroll ---------- */
+  var AS = { on: false, raf: 0, last: 0, acc: 0, lock: null };
+  function requestWake() {
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { AS.lock = l; }, function () {}); } catch (e) { /* opcional */ }
+  }
+  function releaseWake() { try { if (AS.lock) AS.lock.release(); } catch (e) { /* opcional */ } AS.lock = null; }
+  function tick(ts) {
+    if (!AS.on) return;
+    if (!AS.last) AS.last = ts;
+    AS.acc += 8 * Math.pow(S.prefs.speed, 1.2) * (ts - AS.last) / 1000;
+    AS.last = ts;
+    var step = Math.floor(AS.acc);
+    if (step >= 1) {
+      AS.acc -= step;
+      window.scrollBy(0, step);
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) { stopScroll(); return; }
+    }
+    AS.raf = requestAnimationFrame(tick);
+  }
+  function startScroll() { AS.on = true; S.speedShown = true; S.spdEnter = true; AS.last = 0; AS.acc = 0; requestWake(); AS.raf = requestAnimationFrame(tick); renderDock(); }
+  function stopScroll() {
+    if (!AS.on) return;
+    AS.on = false; cancelAnimationFrame(AS.raf); releaseWake(); renderDock();
+  }
+  // Tocar la lectura pausa el autoscroll; tocar los controles, el encabezado o la hoja de acordes, no.
+  ['touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!AS.on) return;
+      var t = e.target;
+      if (t && t.closest && t.closest('#dock, #top, #sheet')) return;
+      stopScroll();
+    }, { passive: true });
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stopScroll(); });
+
+  /* ---------- vistas ---------- */
+  function setTop(kids) { var t = $('#top'); t.textContent = ''; add(t, kids); }
+  function cycleTheme() {
+    var order = ['auto', 'light', 'dark'];
+    S.prefs.theme = order[(order.indexOf(S.prefs.theme) + 1) % 3];
+    savePrefs(); transition(applyTheme, 'fade');
+    toast('Tema: ' + { auto: 'automático', light: 'claro', dark: 'oscuro' }[S.prefs.theme]);
+  }
+  function themeBtn() { return h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Cambiar tema (automático, claro, oscuro)', onclick: cycleTheme }, icon('theme')); }
+
+  function songRow(s, i) {
+    var key = '';
+    try { key = C.view(buildText(s), {}).info.soundKey || ''; } catch (e) { key = ''; }
+    return h('button', { class: 'row' + (S.entering ? ' in' : ''), 'data-sid': s.id, style: S.entering ? '--i:' + Math.min(i || 0, 8) : null, type: 'button', onclick: function () { S.view = { t: 0, capo: null }; go({ name: 'leer', id: s.id }); } },
+      h('span', { class: 't' }, h('b', null, s.title || 'Sin título'), h('span', null, s.artist || 'Sin artista')),
+      key ? h('span', { class: 'key' }, key) : null);
+  }
+
+  function viewLista() {
+    setTop([h('div', { class: 'brand' }, 'Mi Atril'), themeBtn()]);
+    $('#dock').hidden = true;
+    var box = h('div');
+    box.appendChild(h('p', { class: 'sub' }, S.repo && S.repo.kind === 'cuenta'
+      ? 'Tu biblioteca es privada y se guarda en tu cuenta.'
+      : 'Tu biblioteca se guarda solo en este navegador. Exportá un respaldo de vez en cuando.'));
+    box.appendChild(h('div', { class: 'actions' },
+      h('button', { class: 'btn primary', type: 'button', onclick: function () { S.draft = null; go({ name: 'nueva' }); } }, icon('plus'), 'Nueva canción'),
+      h('button', { class: 'btn', type: 'button', onclick: pickFile }, icon('file'), 'Abrir archivo'),
+      (AI && AIlim && AIlim.images) ? h('button', { class: 'btn', type: 'button', onclick: function () { go({ name: 'foto' }); } }, icon('camera'), 'Desde foto') : null,
+      window.CancioneroAI ? h('button', { class: 'btn', type: 'button', onclick: function () { go({ name: 'ia' }); } }, icon('sliders'), AI ? 'Ajustes de IA' : 'Activar IA') : null));
+    if (S.repo && S.repo.kind === 'cuenta' && S.localRepo && S.localRepo.all().length) {
+      var n = S.localRepo.all().length;
+      box.appendChild(h('div', { class: 'note' }, h('span', null, 'Hay ' + n + (n === 1 ? ' canción guardada' : ' canciones guardadas') + ' solo en este navegador.'),
+        h('button', { class: 'btn', type: 'button', onclick: function () {
+          var chain = Promise.resolve();
+          S.localRepo.all().forEach(function (s) { chain = chain.then(function () { return S.repo.save(s); }); });
+          chain.then(function () { S.localRepo.clear(); toast('Canciones pasadas a tu cuenta'); render(); }, writeFail);
+        } }, 'Pasarlas a mi cuenta')));
+    }
+    var search = h('input', { class: 'search', type: 'search', id: 'q', placeholder: 'Buscar por título o artista', 'aria-label': 'Buscar canciones', value: S.q });
+    box.appendChild(search);
+    var listBox = h('div');
+    box.appendChild(listBox);
+    function paint() {
+      listBox.textContent = '';
+      var q = norm(S.q);
+      var mine = S.songs.filter(function (s) { return !q || norm(s.title + ' ' + s.artist).indexOf(q) >= 0; })
+        .sort(function (a, b) { return String(a.title).localeCompare(String(b.title), 'es'); });
+      listBox.appendChild(h('h2', null, 'Mis canciones'));
+      if (!S.loaded) listBox.appendChild(h('div', { class: 'list', role: 'status', 'aria-busy': 'true', 'aria-label': 'Cargando tu biblioteca' }, [0, 1, 2].map(function () { return h('div', { class: 'sk-row', 'aria-hidden': 'true' }, h('span', { class: 'sk-l' }, ''), h('span', { class: 'sk-l s' }, '')); })));
+      else if (!mine.length) listBox.appendChild(h('div', { class: 'list' }, h('div', { class: 'empty' }, S.q ? 'No hay canciones que coincidan.' : 'Todavía no guardaste canciones. Pegá una con acordes o abrí un ejemplo para ver cómo funciona.')));
+      else listBox.appendChild(h('div', { class: 'list' }, mine.map(songRow)));
+      var ex = EXAMPLES.filter(function (s) { return !q || norm(s.title + ' ' + s.artist).indexOf(q) >= 0; });
+      if (ex.length) {
+        listBox.appendChild(h('h2', null, 'Ejemplos incluidos'));
+        listBox.appendChild(h('div', { class: 'list' }, ex.map(songRow)));
+      }
+    }
+    search.addEventListener('input', function () { S.q = search.value; paint(); });
+    paint();
+    box.appendChild(h('h2', null, 'Respaldo'));
+    box.appendChild(h('div', { class: 'actions' },
+      h('button', { class: 'btn', type: 'button', onclick: function () { if (!S.songs.length) toast('Todavía no hay canciones para respaldar.'); else exportBackup(); } }, 'Exportar respaldo'),
+      h('button', { class: 'btn', type: 'button', onclick: pickFile }, 'Importar respaldo')));
+    box.appendChild(h('p', { class: 'foot' }, 'Sin anuncios, sin rastreadores y sin muros de pago. Cada persona carga sus propias canciones.'));
+    return box;
+  }
+
+  function viewLeer() {
+    var song = findSong(S.route.id);
+    if (!song) {
+      if (!S.loaded) { S.waiting = true; setTop([h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver', onclick: function () { go({ name: 'lista' }); } }, icon('back')), h('div', { class: 'ttl' }, 'Mi Atril')]); $('#dock').hidden = true; return h('p', { class: 'sub' }, 'Cargando…'); }
+      go({ name: 'lista' }); return h('div');
+    }
+    var v = C.view(buildText(song), viewOpts());
+    setTop([
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a la biblioteca', onclick: function () { stopScroll(); S.menuOpen = false; go({ name: 'lista' }); } }, icon('back')),
+      h('div', { class: 'ttl' }, song.title || 'Sin título'),
+      song.ex ? null : h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Editar canción', onclick: function () { stopScroll(); go({ name: 'editar', id: song.id }); } }, icon('edit')),
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Más opciones', 'aria-expanded': String(S.menuOpen), onclick: function () { S.menuOpen = !S.menuOpen; S.confirmDel = false; render(); } }, icon('more'))
+    ]);
+    var box = h('div');
+    if (S.menuOpen) {
+      var m = h('div', { class: 'menu' });
+      m.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { exportPdf(song); } }, 'Exportar a PDF'));
+      m.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { copyText(song); } }, 'Copiar como texto'));
+      if (song.ex) {
+        m.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
+          var rec = { id: newId(), title: song.title, artist: song.artist, capo: song.capo | 0, body: song.body, updatedAt: Date.now() };
+          S.repo.save(rec).then(function () { toast('Copia guardada en tu biblioteca'); S.menuOpen = false; go({ name: 'leer', id: rec.id }); }, writeFail);
+        } }, 'Guardar una copia en mi biblioteca'));
+      } else {
+        if (S.view.t !== 0 || (S.view.capo != null && S.view.capo !== (song.capo | 0)) || S.prefs.notation !== 'orig') {
+          m.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
+            var shift = S.view.t + (song.capo | 0) - (S.view.capo == null ? (song.capo | 0) : S.view.capo);
+            var rec = Object.assign({}, song, { body: C.transposeText(song.body, shift, { notation: S.prefs.notation, acc: S.prefs.acc }), capo: S.view.capo == null ? (song.capo | 0) : S.view.capo, updatedAt: Date.now() });
+            S.view = { t: 0, capo: null }; S.menuOpen = false;
+            S.repo.save(rec).then(function () { toast('Tono aplicado a la canción'); }, writeFail);
+          } }, 'Guardar este tono en la canción'));
+        }
+        m.appendChild(h('button', { class: 'btn danger', type: 'button', onclick: function () {
+          if (!S.confirmDel) { S.confirmDel = true; render(); return; }
+          S.repo.remove(song.id).then(function () { S.menuOpen = false; S.confirmDel = false; toast('Canción eliminada'); go({ name: 'lista' }); }, writeFail);
+        } }, S.confirmDel ? '¿Seguro? Tocá otra vez para eliminar' : 'Eliminar canción'));
+      }
+      box.appendChild(m);
+    }
+    var pills = h('div', { class: 'pills' });
+    if (v.info.soundKey) pills.appendChild(h('span', { class: 'pill' }, 'Suena en ', h('b', null, v.info.soundKey)));
+    if (v.info.soundKey && v.info.capo > 0) pills.appendChild(h('span', { class: 'pill' }, 'Formas de ', h('b', null, v.info.shapeKey), ' con capo ' + v.info.capo));
+    box.appendChild(h('div', { class: 'meta' }, h('h1', null, song.title || 'Sin título'), h('p', { class: 'by' }, song.artist || ''), pills));
+    if (song.ex) box.appendChild(h('div', { class: 'note' }, h('span', null, 'Ejemplo incluido. Guardá una copia para poder editarla.')));
+    var reader = h('div', { class: 'reader' + (S.prefs.chordMode ? ' tap' : ''), id: 'reader' });
+    renderLines(reader, v, S.prefs.chordMode);
+    if (S.prefs.chordMode) reader.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('[data-chord]');
+      if (t) openSheet(t.getAttribute('data-chord'));
+    });
+    var strip = S.prefs.chordMode ? renderStrip(v) : null;
+    if (strip && S.prefs.diagPos !== 'end') box.appendChild(strip);
+    box.appendChild(reader);
+    if (strip && S.prefs.diagPos === 'end') box.appendChild(strip);
+    S.dockInfo = v.info;
+    $('#dock').hidden = false;
+    renderDock();
+    requestAnimationFrame(fit);
+    return box;
+  }
+
+  function setSpeed(n) {
+    S.prefs.speed = Math.max(1, Math.min(10, n));
+    savePrefs();
+    var r = $('#spd'); if (r) r.value = String(S.prefs.speed);
+    var l = $('#spdval'); if (l) l.textContent = String(S.prefs.speed);
+  }
+  function renderDock() {
+    var dock = $('#dock');
+    if (S.route.name !== 'leer' || !S.dockInfo) { dock.hidden = true; return; }
+    var info = S.dockInfo;
+    dock.textContent = '';
+    var inn = h('div', { class: 'dock-in' });
+    if (S.settingsOpen) {
+      inn.appendChild(h('div', { class: 'panel' + (S.panelEnter ? ' in' : '') },
+        seg('Notación', [{ v: 'orig', l: 'Original' }, { v: 'es', l: 'Do Re Mi' }, { v: 'en', l: 'C D E' }], S.prefs.notation, function (x) { S.prefs.notation = x; savePrefs(); render(); }),
+        seg('Alteraciones', [{ v: 'sharp', l: '# Sost.' }, { v: 'flat', l: 'b Bem.' }, { v: 'auto', l: 'Según tono' }], S.prefs.acc, function (x) { S.prefs.acc = x; savePrefs(); render(); }),
+        seg('Diagramas', [{ v: 'start', l: 'Al inicio' }, { v: 'end', l: 'Al final' }], S.prefs.diagPos, function (x) { S.prefs.diagPos = x; savePrefs(); render(); }),
+        h('div', { class: 'seg-row' }, h('span', { class: 'seg-label' }, 'Tamaño'),
+          h('div', { class: 'seg' },
+            h('button', { class: 'seg-b', type: 'button', 'aria-label': 'Letra más chica', onclick: function () { S.prefs.size = Math.max(11, S.prefs.size - 1); savePrefs(); fit(); } }, 'A−'),
+            h('button', { class: 'seg-b', type: 'button', 'aria-label': 'Letra más grande', onclick: function () { S.prefs.size = Math.min(30, S.prefs.size + 1); savePrefs(); fit(); } }, 'A+'),
+            h('button', { class: 'seg-b', type: 'button', 'aria-pressed': String(S.prefs.fit), onclick: function () { S.prefs.fit = !S.prefs.fit; savePrefs(); fit(); renderDock(); } }, 'Ajustar al ancho'))),
+        seg('Tema', [{ v: 'auto', l: 'Auto' }, { v: 'light', l: 'Claro' }, { v: 'dark', l: 'Oscuro' }], S.prefs.theme, function (x) { S.prefs.theme = x; savePrefs(); transition(function () { applyTheme(); renderDock(); }, 'fade'); })));
+    }
+    var sel = h('select', { class: 'capo', 'aria-label': 'Capo', onchange: function (e) { S.view.capo = +e.target.value; render(); } });
+    if (info.capoOptions.length) info.capoOptions.forEach(function (o) {
+      sel.appendChild(h('option', { value: String(o.capo), selected: o.capo === info.capo }, (o.capo ? 'Capo ' + o.capo : 'Sin capo') + ' · ' + o.shape + (o.easy ? ' ★' : '')));
+    });
+    else { sel.appendChild(h('option', null, 'Sin capo')); sel.disabled = true; }
+    inn.appendChild(h('div', { class: 'drow' },
+      h('div', { class: 'tone' },
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar un semitono', onclick: function () { S.view.t = Math.max(-11, S.view.t - 1); S.bump = true; render(); } }, '−'),
+        h('div', { class: 'val', 'aria-live': 'polite' }, h('b', { class: S.bump ? 'bump' : null }, fmtT(S.view.t)), h('small', null, 'tono')),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir un semitono', onclick: function () { S.view.t = Math.min(11, S.view.t + 1); S.bump = true; render(); } }, '+')),
+      sel));
+    inn.appendChild(h('div', { class: 'drow' },
+      h('button', { class: 'btn primary grow2', type: 'button', 'aria-pressed': String(AS.on), onclick: function () { if (AS.on) stopScroll(); else startScroll(); } }, icon(AS.on ? 'pause' : 'play'), AS.on ? 'Pausar' : 'Autoscroll'),
+      h('button', { class: 'btn tog', type: 'button', 'aria-pressed': String(S.prefs.chordMode), onclick: function () { S.prefs.chordMode = !S.prefs.chordMode; savePrefs(); render(); } }, icon('grid'), 'Acordes'),
+      h('button', { class: 'ibtn bord', type: 'button', 'aria-label': 'Ajustes', 'aria-expanded': String(S.settingsOpen), onclick: function () { S.settingsOpen = !S.settingsOpen; S.panelEnter = S.settingsOpen; renderDock(); } }, icon('sliders'))));
+    if (AS.on || S.speedShown) {
+      inn.appendChild(h('div', { class: 'spdrow' + (S.spdEnter ? ' in' : '') },
+        h('label', { class: 'seg-label', for: 'spd' }, 'Velocidad'),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Más lento', onclick: function () { setSpeed(S.prefs.speed - 1); } }, '−'),
+        h('input', { id: 'spd', type: 'range', min: '1', max: '10', value: String(S.prefs.speed), 'aria-label': 'Velocidad del autoscroll', oninput: function (e) { setSpeed(+e.target.value); } }),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Más rápido', onclick: function () { setSpeed(S.prefs.speed + 1); } }, '+'),
+        h('b', { class: 'spdval', id: 'spdval' }, String(S.prefs.speed))));
+    }
+    S.spdEnter = false; S.panelEnter = false; S.bump = false;
+    dock.appendChild(inn);
+    dock.hidden = false;
+    document.documentElement.style.setProperty('--dock-h', dock.offsetHeight + 'px');
+  }
+  function seg(label, opts, cur, pick) {
+    return h('div', { class: 'seg-row' }, h('span', { class: 'seg-label' }, label),
+      h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(function (o) {
+        return h('button', { class: 'seg-b', type: 'button', 'aria-pressed': String(o.v === cur), onclick: function () { pick(o.v); } }, o.l);
+      })));
+  }
+
+  /* ---------- digitaciones ---------- */
+  var DGM = window.ChordDiagrams;
+  function voicingFor(name) {
+    var c = C.parseChord(name);
+    if (!c) return null;
+    var r = DGM.voicings(c.root, c.suffix);
+    if (!r.list.length) return null;
+    var key = c.root + ':' + r.quality;
+    var idx = (S.voicePick[key] | 0) % r.list.length;
+    return { v: r.list[idx], r: r, index: idx, key: key, chord: c };
+  }
+  function uniqueChords(v) {
+    var seen = {}, out = [];
+    v.lines.forEach(function (l) {
+      var arr = l.kind === 'chords' ? l.items.map(function (i) { return i.chord; }) : l.kind === 'lyrics' ? l.segs.map(function (s) { return s.chord; }) : [];
+      arr.forEach(function (c) { if (c && !seen[c]) { seen[c] = 1; out.push(c); } });
+    });
+    return out;
+  }
+  function diagramItems(v) {
+    var out = [];
+    uniqueChords(v).forEach(function (n) { var vf = voicingFor(n); if (vf) out.push({ name: n, layout: DGM.layout(vf.v) }); });
+    return out;
+  }
+  function renderStrip(v) {
+    var names = uniqueChords(v);
+    if (!names.length) return null;
+    var strip = h('div', { class: 'strip' });
+    names.forEach(function (n, i) {
+      var vf = voicingFor(n);
+      if (!vf) return;
+      strip.appendChild(h('button', { class: 'cd' + (S.entering ? ' in' : ''), style: S.entering ? '--i:' + Math.min(i, 8) : null, type: 'button', 'aria-label': 'Ver digitación de ' + n, onclick: function () { openSheet(n); } },
+        h('b', null, n), h('span', { html: DGM.svg(vf.v, 64) })));
+    });
+    return h('div', { class: 'stripwrap' }, h('h2', null, 'Acordes de la canción'), strip);
+  }
+  function openSheet(name) {
+    var vf = voicingFor(name);
+    if (!vf) { toast('No tengo digitación para ' + name); return; }
+    stopScroll();
+    S.sheetFrom = document.activeElement;
+    S.sheet = { name: name, key: vf.key, idx: vf.index, r: vf.r };
+    var sh = $('#sheet');
+    sh.classList.remove('closing'); sh.textContent = '';
+    paintSheet();
+    sh.hidden = false;
+    if (!reduced()) { sh.classList.add('open'); setTimeout(function () { sh.classList.remove('open'); }, 600); }
+    var cl = $('#sheet .close'); if (cl) cl.focus();
+  }
+  function closeSheet(now) {
+    var sh = $('#sheet');
+    if (!sh || sh.hidden || sh.classList.contains('closing')) return;
+    var from = S.sheetFrom;
+    function done() {
+      sh.hidden = true; sh.textContent = ''; sh.classList.remove('closing', 'open'); sh.style.backgroundColor = ''; S.sheet = null;
+      try { if (from && from.focus && document.contains(from)) from.focus(); } catch (e) { /* sin foco */ }
+    }
+    if (now === true || reduced()) { done(); return; }
+    S.sheet = null;
+    sh.classList.remove('open');
+    sh.classList.add('closing');
+    setTimeout(done, 230);
+  }
+  function paintSheet() {
+    var st = S.sheet, sheet = $('#sheet');
+    var n = st.r.list.length, vc = st.r.list[st.idx];
+    var bass = st.name.indexOf('/') > 0 ? st.name.split('/')[1] : '';
+    var notes = [];
+    if (bass) notes.push('Bajo en ' + bass + ': tocá esa nota en la cuerda más grave que puedas.');
+    if (!st.r.exact) notes.push('Es una versión simplificada de este acorde.');
+    function pick(d, to) {
+      st.idx = typeof to === 'number' ? to : (st.idx + d + n) % n;
+      S.voicePick[st.key] = st.idx;
+      store.set('cancionero.voicings', S.voicePick);
+      S.sheetDir = d;
+      paintSheet();
+      var b = $('#sheet .' + (d > 0 ? 'nxt' : 'prv')); if (b) b.focus();
+      render();
+    }
+    var p = sheet.querySelector('.sheet-p');
+    if (!p) { p = h('div', { class: 'sheet-p', role: 'dialog', 'aria-modal': 'true' }); sheet.appendChild(p); }
+    p.setAttribute('aria-label', 'Digitación de ' + st.name);
+    p.textContent = '';
+    var swap = S.sheetDir ? (S.sheetDir > 0 ? ' swap-r' : ' swap-l') : '';
+    S.sheetDir = 0;
+    add(p, [
+      h('div', { class: 'sheet-grip-w', 'aria-hidden': 'true' }, h('span', { class: 'sheet-grip' })),
+      h('div', { class: 'sheet-h' }, h('span', { class: 'nm' }, st.name),
+        h('button', { class: 'ibtn close', type: 'button', 'aria-label': 'Cerrar', onclick: function () { closeSheet(); } }, icon('x'))),
+      h('div', { class: 'sheet-d' }, h('span', { class: 'dgw' + swap, html: DGM.svg(vc, 190) }), h('code', null, DGM.describe(vc)),
+        h('small', { class: 'cap' }, 'Cuerdas de la 6 a la 1. x = no se toca, 0 = al aire.')),
+      notes.map(function (t) { return h('p', { class: 'sheet-note' }, t); }),
+      n > 1 ? h('div', { class: 'vth', role: 'group', 'aria-label': 'Variantes de ' + st.name }, st.r.list.map(function (v, i) {
+        return h('button', { type: 'button', 'aria-pressed': String(i === st.idx), 'aria-label': 'Variante ' + (i + 1) + ': ' + v.label, title: v.label,
+          onclick: function () { if (i !== st.idx) { var d = i > st.idx ? 1 : -1; pick(d, i); var bb = $('#sheet .vth button[aria-pressed="true"]'); if (bb) bb.focus(); } } },
+          h('span', { html: DGM.svg(v, 44) }));
+      })) : null,
+      h('div', { class: 'sheet-n' },
+        h('button', { class: 'btn prv', type: 'button', disabled: n < 2, 'aria-label': 'Digitación anterior', onclick: function () { pick(-1); } }, 'Anterior'),
+        h('span', { class: 'cap' }, (st.idx + 1) + ' de ' + n + ' · ' + vc.label),
+        h('button', { class: 'btn nxt', type: 'button', disabled: n < 2, 'aria-label': 'Digitación siguiente', onclick: function () { pick(1); } }, 'Siguiente'))
+    ]);
+  }
+  /* Arrastrar la hoja hacia abajo para cerrarla; si no llega lejos, vuelve con resorte. */
+  (function () {
+    var sh = $('#sheet'), drag = null;
+    sh.addEventListener('pointerdown', function (e) {
+      var g = e.target.closest && e.target.closest('.sheet-grip-w');
+      var p = sh.querySelector('.sheet-p');
+      if (!g || !p || sh.classList.contains('closing')) return;
+      drag = { id: e.pointerId, y0: e.clientY, y: 0, last: e.clientY, lt: e.timeStamp, v: 0, p: p, g: g };
+      p.style.transition = 'none';
+      try { g.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ }
+    });
+    sh.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dy = Math.max(0, e.clientY - drag.y0);
+      drag.v = (e.clientY - drag.last) / Math.max(1, e.timeStamp - drag.lt);
+      drag.last = e.clientY; drag.lt = e.timeStamp; drag.y = dy;
+      drag.p.style.translate = '0 ' + dy + 'px';
+      sh.style.backgroundColor = 'rgba(8,10,14,' + (0.5 * (1 - Math.min(1, dy / 420))).toFixed(3) + ')';
+    });
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag; drag = null;
+      if (d.y > 90 || d.v > 0.6) { d.p.style.transition = ''; closeSheet(); return; }
+      sh.style.backgroundColor = '';
+      d.p.style.transition = 'translate 460ms var(--spring)';
+      d.p.style.translate = '0 0';
+      setTimeout(function () { d.p.style.transition = ''; d.p.style.translate = ''; }, 480);
+    }
+    sh.addEventListener('pointerup', end);
+    sh.addEventListener('pointercancel', end);
+  })();
+  $('#sheet').addEventListener('click', function (e) { if (e.target === this) closeSheet(); });
+  $('#sheet').addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var f = [].slice.call(this.querySelectorAll('button:not([disabled])'));
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  });
+
+  /* ---------- ajustes de IA (version independiente: API key propia) ---------- */
+  function aiName() { return window.CancioneroAI ? window.CancioneroAI.name() : 'Claude'; }
+  function viewIA() {
+    $('#dock').hidden = true;
+    var api = window.CancioneroAI;
+    setTop([h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a la biblioteca', onclick: function () { go({ name: 'lista' }); } }, icon('back')), h('div', { class: 'ttl' }, 'Ajustes de IA')]);
+    if (!api) { go({ name: 'lista' }); return h('div'); }
+    var box = h('div');
+    box.appendChild(h('p', { class: 'sub' }, 'La IA es opcional. Sirve para pasar fotos de canciones a texto y para buscar los acordes de una letra. Usás tu propia API key: el costo lo paga tu cuenta del proveedor, no hay servidor de por medio ni se guarda nada en otro lado.'));
+    var provSel = h('select', { class: 'inp', id: 'ai-prov', 'aria-label': 'Proveedor de IA' }, api.providers.map(function (p) {
+      return h('option', { value: p.id, selected: p.id === api.active() }, p.label);
+    }));
+    var form = h('div');
+    var msg = h('p', { class: 'sub', role: 'status', 'aria-live': 'polite' });
+    box.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-prov' }, 'Proveedor'), provSel));
+    box.appendChild(form);
+    box.appendChild(msg);
+    var foot = h('p', { class: 'foot' });
+    box.appendChild(foot);
+    var cur = null;
+    function paint(id) {
+      var P = api.providers.filter(function (x) { return x.id === id; })[0];
+      var cfg = api.get(id);
+      cur = { P: P };
+      form.textContent = '';
+      cur.key = h('input', { class: 'inp', id: 'ai-key', type: 'password', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: P.keyHint, value: cfg.key || '' });
+      cur.base = P.needsBase ? h('input', { class: 'inp', id: 'ai-base', type: 'url', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: 'https://openrouter.ai/api/v1', value: cfg.base || '' }) : null;
+      cur.model = h('input', { class: 'inp', id: 'ai-model', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: P.model || 'nombre del modelo', value: cfg.model || P.model });
+      cur.web = P.web ? h('input', { type: 'checkbox', id: 'ai-web', checked: cfg.web !== false }) : null;
+      cur.vision = P.vision === null ? h('input', { type: 'checkbox', id: 'ai-vision', checked: cfg.vision !== false }) : null;
+      if (P.needsBase) form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-base' }, 'Dirección del servidor'), cur.base));
+      form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-key' }, P.needsBase ? 'API key (si el servidor la pide)' : 'API key de ' + P.short), cur.key));
+      form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-model' }, 'Modelo'), cur.model));
+      if (cur.vision) form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-vision', style: 'display:flex;gap:10px;align-items:center' }, cur.vision, 'El modelo entiende imágenes (para importar desde foto)')));
+      if (cur.web) form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-web', style: 'display:flex;gap:10px;align-items:center' }, cur.web, 'Usar búsqueda web para encontrar acordes')));
+      else form.appendChild(h('p', { class: 'sub' }, 'Este tipo de servidor no tiene búsqueda web integrada: los acordes que busque salen de la memoria del modelo y conviene revisarlos.'));
+      form.appendChild(h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', type: 'button', onclick: function () { if (persist()) { loadAI().then(function () { msg.textContent = 'IA activada en este dispositivo (' + P.short + ').'; toast('IA activada'); }); } } }, 'Guardar'),
+        h('button', { class: 'btn', type: 'button', id: 'ai-test', onclick: function (e) {
+          if (!persist()) return;
+          var btn = e.currentTarget; btn.disabled = true; msg.textContent = 'Probando la conexión…';
+          loadAI().then(function () { return api.test(); }).then(function () { msg.textContent = 'Conexión correcta: IA activada en este dispositivo (' + P.short + ').'; },
+            function (er) { msg.textContent = aiErrorCopy(er); }).then(function () { btn.disabled = false; });
+        } }, 'Probar conexión'),
+        h('button', { class: 'btn', type: 'button', onclick: function () {
+          api.clear(id); cur.key.value = '';
+          loadAI().then(function () { msg.textContent = 'Se borró la clave de ' + P.short + ' de este dispositivo.' + (AI ? ' Sigue activa otra IA.' : ' IA desactivada.'); if (AI) provSel.value = api.active(); });
+        } }, 'Borrar clave')));
+      msg.textContent = (P.needsBase ? cfg.base : cfg.key) ? 'IA activada en este dispositivo (' + P.short + ').' : 'IA desactivada.';
+      foot.textContent = P.needsBase
+        ? 'La dirección es la base de la API, por ejemplo https://openrouter.ai/api/v1, https://api.groq.com/openai/v1 o http://localhost:11434/v1 (Ollama). Los servidores locales tienen que permitir las peticiones desde esta página (CORS). Lo que mandás viaja solo a esa dirección.'
+        : 'Cómo conseguir una clave: entrá a ' + P.consoleUrl + ', creá una cuenta, cargá saldo y generá una API key. La clave se guarda solo en este navegador o app y se envía únicamente a ' + P.host + '. Los nombres de modelo cambian seguido: si la prueba dice que no lo reconoce, copiá uno vigente de la documentación del proveedor.';
+    }
+    function persist() {
+      var P = cur.P;
+      var k = cur.key.value.trim(), base = cur.base ? cur.base.value.trim() : '';
+      if (P.needsBase ? !base : !k) { msg.textContent = P.needsBase ? 'Poné la dirección del servidor.' : 'Pegá tu API key o usá "Borrar clave".'; return false; }
+      if (P.needsBase && !cur.model.value.trim()) { msg.textContent = 'Poné el nombre del modelo.'; return false; }
+      api.set({ provider: P.id, key: k, base: base, model: cur.model.value.trim() || P.model, web: cur.web ? cur.web.checked : false, vision: cur.vision ? cur.vision.checked : true });
+      return true;
+    }
+    provSel.addEventListener('change', function () { paint(provSel.value); });
+    paint(provSel.value);
+    return box;
+  }
+
+  /* ---------- importar desde foto (IA) ---------- */
+  var AI_PROMPT = [
+    'Sos un transcriptor de cancioneros. Las imágenes adjuntas son fotos o capturas de UNA sola canción con acordes (puede tener varias páginas, en orden).',
+    'Transcribila a texto plano con la línea de acordes encima de la línea de letra, como en una fuente monoespaciada: cada acorde queda en la misma columna (contando espacios) que la sílaba sobre la que está en la imagen.',
+    'Reglas:',
+    '1) Usá solo espacios, nunca tabuladores.',
+    '2) Copiá los acordes tal cual están escritos: misma notación (Do, Re, Mi o C, D, E), mismos sufijos y bajos con barra. No los transpongas, no los corrijas y no agregues acordes que no veas.',
+    '3) Copiá la letra tal cual, con sus tildes y signos.',
+    '4) Los nombres de sección (Intro, Estribillo, Puente, Solo, Verse, Chorus, etc.) van solos en su línea, sin acordes.',
+    '5) Una línea solo de acordes (intro, solo, final) va sola.',
+    '6) Omití diagramas de tablatura (líneas de seis cuerdas con números) y diagramas de digitación, y avisalo.',
+    '7) Ignorá anuncios, menús, comentarios, marcas de agua y botones de la página.',
+    '8) Si algo no se lee bien, ponele ? al acorde dudoso o dejá el pasaje fuera, y decilo en warnings.',
+    '9) Si la canción en la imagen NO tiene acordes (solo letra), transcribí igual la letra, sin inventar acordes, y poné hasChords en false. Si hay acordes, hasChords es true. Solo si las imágenes no contienen ninguna canción o letra, devolvé text vacío y explicalo en warnings.',
+    '10) Respetá la estructura: dejá una línea en blanco entre estrofas y entre secciones, como se ve en la imagen.',
+    'Respondé solo con un objeto JSON, sin texto alrededor: {"title": string, "artist": string, "capo": number, "hasChords": boolean, "text": string, "warnings": string[]}.',
+    'title y artist solo si aparecen en las imágenes; si no, cadena vacía. capo es 0 si no se indica. warnings son avisos cortos en español (puede ser una lista vacía).'
+  ].join('\n');
+  function aiErrorCopy(e) {
+    var c = e && e.code;
+    if (c === 'not_granted') return 'No diste permiso para usar Claude en esta página. Podés volver a intentarlo y aceptar.';
+    if (c === 'bad_key') return 'Falta la API key o no es válida. Revisala en Ajustes de IA.';
+    if (c === 'web_search_unavailable') return 'Tu cuenta o ese modelo no tiene habilitada la búsqueda web. Activala en el panel del proveedor o desactivá esa opción en Ajustes de IA.';
+    if (c === 'rate_limited') return 'Se alcanzó el límite de uso. Probá de nuevo en un rato.';
+    if (c === 'image_rejected') return 'Alguna foto no se pudo usar (formato, tamaño o cantidad), o el modelo elegido no lee imágenes. Probá con otras, con menos fotos o con otro modelo.';
+    if (c === 'invalid_json') return 'La respuesta no vino en el formato esperado. Probá de nuevo; si sigue, usá menos fotos a la vez.';
+    if (c === 'refused') return aiName() + ' no pudo procesar eso. Probá con otras imágenes o de nuevo.';
+    if (c === 'model_not_found') return 'El proveedor no reconoce ese modelo. Revisá el nombre en Ajustes de IA.';
+    if (c === 'empty_completion') return 'El modelo no devolvió texto. Probá de nuevo o con otro modelo.';
+    if (c === 'session_expired') return 'Tu sesión venció. Volvé a abrir la página e iniciá sesión.';
+    if (c === 'sampling_disabled' || c === 'capability_disabled' || c === 'images_unavailable' || c === 'not_declared') return 'La IA no está disponible para tu cuenta en esta vista.';
+    return 'Hubo un problema al leer las fotos. Probá de nuevo.';
+  }
+  function clearPhotos() { PHOTOS.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* nada */ } }); PHOTOS = []; }
+  function viewFoto() {
+    $('#dock').hidden = true;
+    setTop([h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a la biblioteca', onclick: function () { if (AICTL) AICTL.abort(); clearPhotos(); go({ name: 'lista' }); } }, icon('back')), h('div', { class: 'ttl' }, 'Importar desde foto')]);
+    var box = h('div');
+    if (!(AI && AIlim && AIlim.images)) {
+      box.appendChild(h('p', { class: 'sub' }, window.CancioneroAI ? 'Para importar desde foto activá la IA en Ajustes y usá un modelo que entienda imágenes.' : 'Esta función necesita la IA de Claude, que no está disponible en esta vista. Abrí la página dentro de claude.ai con tu cuenta.'));
+      return box;
+    }
+    var max = AIlim.images.maxCount || 4;
+    box.appendChild(h('p', { class: 'sub' }, 'Sacale fotos o capturas a una canción con acordes (hasta ' + max + ' imágenes, en orden) y la IA las pasa a texto para que la revises y la guardes en tu biblioteca. Una canción por vez.'));
+    var input = h('input', { type: 'file', class: 'sr', id: 'photos', multiple: true, accept: (AIlim.images.mediaTypes || ['image/*']).join(','), tabindex: '-1', 'aria-hidden': 'true' });
+    var thumbs = h('div', { class: 'thumbs', hidden: true });
+    var status = h('p', { class: 'sub', role: 'status', 'aria-live': 'polite' });
+    var err = h('p', { class: 'warn', role: 'alert', hidden: true });
+    var prog = h('div', { class: 'prog', hidden: true, 'aria-hidden': 'true' });
+    var go_ = h('button', { class: 'btn primary', type: 'button', disabled: true }, icon('camera'), 'Leer con IA');
+    var stop = h('button', { class: 'btn', type: 'button', hidden: true, onclick: function () { if (AICTL) AICTL.abort(); } }, 'Cancelar');
+    var pick = h('button', { class: 'btn', type: 'button', onclick: function () { input.click(); } }, icon('plus'), 'Elegir fotos');
+    function paint() {
+      thumbs.textContent = '';
+      thumbs.hidden = !PHOTOS.length;
+      PHOTOS.forEach(function (ph, i) {
+        thumbs.appendChild(h('div', { class: 'thumb' },
+          h('img', { src: ph.url, alt: 'Foto ' + (i + 1) }),
+          h('span', { class: 'n' }, String(i + 1)),
+          h('button', { class: 'ibtn rm', type: 'button', 'aria-label': 'Quitar foto ' + (i + 1), disabled: AIBUSY, onclick: function () { try { URL.revokeObjectURL(ph.url); } catch (e) { /* nada */ } PHOTOS.splice(i, 1); paint(); } }, icon('x'))));
+      });
+      go_.disabled = AIBUSY || !PHOTOS.length;
+      pick.disabled = AIBUSY || PHOTOS.length >= max;
+      stop.hidden = !AIBUSY; prog.hidden = !AIBUSY;
+    }
+    input.addEventListener('change', function (e) {
+      var files = Array.prototype.slice.call(e.target.files || []);
+      e.target.value = '';
+      err.hidden = true;
+      files.forEach(function (f) {
+        if (PHOTOS.length >= max) { err.hidden = false; err.textContent = 'Máximo ' + max + ' fotos por canción.'; return; }
+        PHOTOS.push({ file: f, url: URL.createObjectURL(f) });
+      });
+      paint();
+    });
+    go_.addEventListener('click', function () {
+      if (AIBUSY || !PHOTOS.length) return;
+      AIBUSY = true; AICTL = new AbortController();
+      err.hidden = true; status.textContent = 'Leyendo las fotos… puede tardar hasta un minuto.';
+      paint();
+      var files = PHOTOS.map(function (p) { return p.file; });
+      AI.json(AI_PROMPT, { images: files, signal: AICTL.signal }).then(function (r) {
+        var text = r && typeof r.text === 'string' ? r.text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/\s+$/, '') : '';
+        var warns = r && Array.isArray(r.warnings) ? r.warnings.map(String).filter(Boolean).slice(0, 8) : [];
+        if (!text.trim()) {
+          err.hidden = false;
+          err.textContent = 'No encontré ninguna canción ni letra en esas fotos.' + (warns.length ? ' ' + warns.join(' ') : '');
+          return;
+        }
+        S.draft = { title: String(r.title || '').slice(0, 120), artist: String(r.artist || '').slice(0, 120), capo: parseInt(r.capo, 10) || 0, body: text, ai: warns, noChords: r.hasChords === false };
+        clearPhotos();
+        go({ name: 'nueva' });
+      }).catch(function (e) {
+        if (e && e.code === 'cancelled') { status.textContent = ''; return; }
+        err.hidden = false; err.textContent = aiErrorCopy(e);
+      }).then(function () {
+        AIBUSY = false; AICTL = null;
+        if (S.route.name === 'foto') { if (err.hidden) status.textContent = ''; else status.textContent = ''; paint(); }
+      });
+    });
+    box.appendChild(input);
+    box.appendChild(h('div', { class: 'actions' }, pick, go_, stop));
+    box.appendChild(thumbs); box.appendChild(status); box.appendChild(prog); box.appendChild(err);
+    box.appendChild(h('p', { class: 'foot' }, 'Las fotos se envían a ' + aiName() + (window.CancioneroAI ? ' con tu API key' : ' con tu cuenta') + ' para leerlas y no se guardan en la biblioteca. Usá solo material que tengas derecho a copiar para tu uso personal.'));
+    paint();
+    return box;
+  }
+
+  /* ---------- buscar acordes de una letra (IA) ---------- */
+  function chordsPrompt(lyrics, hint, web) {
+    return [
+      'Tengo la letra de una canción SIN acordes. Tu tarea:',
+      '1) Identificá la canción (título y artista) a partir de la letra.' + (hint ? ' Pista de la persona: ' + hint + '.' : ''),
+      web ? '2) Buscá en la web los acordes de esa canción (tono, capo si lo hay y progresión de cada parte) y basate en lo que encuentres.' : '2) Usá solo lo que sepas de la canción; no hay búsqueda web disponible, así que sé cauto.',
+      '3) Devolvé EXACTAMENTE la letra que te di, sin cambiar palabras ni agregar o quitar versos, con una línea de acordes encima de cada verso, alineada por columnas con espacios (nunca tabuladores), como en fuente monoespaciada. No escribas ningún verso que no esté en el texto que te di.',
+      '3b) Estructura: lo único que podés agregar a la letra son líneas en blanco y nombres de sección. Dejá una línea en blanco entre estrofas y entre secciones (verso, pre-estribillo, estribillo, puente, solo, final), aunque el texto que te di venga todo seguido, usando la estructura real de la canción que encontraste (o, si no la encontraste, donde cambia claramente la rima, el tema o la melodía). Poné el nombre de cada sección en su propia línea, sin acordes y sin números, usando solo estas palabras: Intro, Verso, Pre-estribillo, Estribillo, Puente, Solo, Interludio, Final. Si hay una intro o un solo instrumental, ponelo como línea solo de acordes bajo su nombre.',
+      '4) Usá cifrado hispano (Do, Re, Mi, Fa, Sol, La, Si), con # para sostenidos, y sufijos como m, 7, maj7, sus4 y bajos con barra.',
+      '5) Si no encontrás acordes confiables o no reconocés la canción, devolvé "text" vacío y explicalo en warnings. No inventes una progresión haciéndola pasar por la real.',
+      'Respondé solo con un objeto JSON, sin texto alrededor: {"identified": boolean, "title": string, "artist": string, "confidence": "alta"|"media"|"baja", "key": string, "capo": number, "text": string, "sources": [{"title": string, "url": string}], "warnings": string[]}.',
+      'sources son las páginas donde encontraste los acordes (vacío si no buscaste). warnings son avisos cortos en español.',
+      '',
+      'LETRA:',
+      '---',
+      lyrics,
+      '---'
+    ].join('\n');
+  }
+  function viewEditar(isNew) {
+    var song = isNew ? null : findSong(S.route.id);
+    if (!isNew && !song) {
+      if (!S.loaded) { S.waiting = true; setTop([h('div', { class: 'ttl' }, 'Mi Atril')]); $('#dock').hidden = true; return h('p', { class: 'sub' }, 'Cargando…'); }
+      go({ name: 'lista' }); return h('div');
+    }
+    $('#dock').hidden = true;
+    var draft = S.draft || {};
+    var startText = song ? C.toPlainText(C.view(buildText(song), {})) : (draft.body || '');
+    var fTitle = h('input', { class: 'inp', id: 'f-title', value: song ? song.title : (draft.title || ''), autocomplete: 'off', placeholder: 'Ej.: Somewhere only we know' });
+    var fArtist = h('input', { class: 'inp', id: 'f-artist', value: song ? song.artist : (draft.artist || ''), autocomplete: 'off', placeholder: 'Opcional' });
+    var capoVal = song ? (song.capo | 0) : Math.max(0, Math.min(9, draft.capo | 0));
+    var fCapo = h('select', { class: 'inp', id: 'f-capo' }, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (c) { return h('option', { value: String(c), selected: c === capoVal }, c ? 'Capo ' + c : 'Sin capo'); }));
+    var fBody = h('textarea', { class: 'inp', id: 'f-body', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off',
+      placeholder: 'Pegá acá la canción con los acordes sobre la letra:\n\nIntro: Sol Sim Lam Re\n\nSol          Sim\nLetra de la primera línea\nLam          Re\nLetra de la segunda línea\n\nTambién entiende ChordPro: [Sol]Letra con [Sim]acordes' });
+    fBody.value = startText;
+    var warn = h('p', { class: 'warn', hidden: true });
+    var errBox = h('p', { class: 'warn', hidden: true, role: 'alert' });
+    var prev = h('div', { class: 'reader', id: 'prev' });
+    var prevWrap = h('div', { class: 'prev' }, prev);
+    function toBody(txt) { return C.looksLikeChordPro(txt) ? { chordpro: txt, ambiguous: [] } : C.importPlain(txt); }
+    var pt;
+    function paintPrev() {
+      var txt = fBody.value;
+      var r = toBody(txt);
+      var parsed = stripMeta(r.chordpro);
+      if (!txt.trim()) { prev.textContent = ''; prev.appendChild(h('p', { class: 'sub' }, 'La vista previa aparece acá mientras escribís.')); warn.hidden = true; return; }
+      renderLines(prev, C.view(parsed.body, { acc: S.prefs.acc }));
+      fitTo(prev, 15);
+      if (r.ambiguous.length) { warn.hidden = false; warn.textContent = 'Revisá ' + (r.ambiguous.length === 1 ? 'la línea ' : 'las líneas ') + r.ambiguous.join(', ') + ': podrían ser letra y no acordes.'; }
+      else warn.hidden = true;
+    }
+    fBody.addEventListener('input', function () { clearTimeout(pt); pt = setTimeout(paintPrev, 150); });
+    var saveBtn = h('button', { class: 'btn primary', type: 'button', onclick: save }, 'Guardar');
+    function save() {
+      errBox.hidden = true;
+      var raw = fBody.value;
+      if (!raw.trim()) { errBox.hidden = false; errBox.textContent = 'Pegá la letra con los acordes antes de guardar.'; fBody.focus(); return; }
+      var r = toBody(raw);
+      var parsed = stripMeta(r.chordpro);
+      var rec = {
+        id: song ? song.id : newId(),
+        title: fTitle.value.trim() || parsed.meta.title || 'Sin título',
+        artist: fArtist.value.trim() || parsed.meta.artist || '',
+        capo: parsed.meta.capo != null && +fCapo.value === 0 ? (parseInt(parsed.meta.capo, 10) || 0) : +fCapo.value,
+        body: parsed.body.replace(/\s+$/, ''),
+        updatedAt: Date.now()
+      };
+      saveBtn.disabled = true;
+      S.repo.save(rec).then(function () { S.draft = null; S.view = { t: 0, capo: null }; toast('Canción guardada'); go({ name: 'leer', id: rec.id }); },
+        function (e) { saveBtn.disabled = false; writeFail(e); });
+    }
+    setTop([
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Cancelar', onclick: function () { S.draft = null; go(song ? { name: 'leer', id: song.id } : { name: 'lista' }); } }, icon('back')),
+      h('div', { class: 'ttl' }, song ? 'Editar canción' : 'Nueva canción'),
+      saveBtn
+    ]);
+    var box = h('div');
+    if (draft.ai) {
+      var nb = h('div', { class: 'note', role: 'status', style: 'display:block' }, h('b', null, 'Leído con IA. '), draft.noChords ? 'La foto no tenía acordes, así que leí solo la letra. Revisala contra tu foto.' : 'Revisá los acordes y la letra contra tu foto antes de guardar: puede haber errores.');
+      if (draft.ai.length) { var ul = h('ul', { class: 'aiwarn' }); draft.ai.forEach(function (w) { ul.appendChild(h('li', null, String(w))); }); nb.appendChild(ul); }
+      if (draft.noChords) nb.appendChild(h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', onclick: function () { if (S.runFind) S.runFind(); } }, icon('grid'), 'Buscar los acordes con IA')));
+      box.appendChild(nb);
+    }
+    box.appendChild(h('div', { class: 'two' },
+      h('div', { class: 'field' }, h('label', { for: 'f-title' }, 'Título'), fTitle),
+      h('div', { class: 'field' }, h('label', { for: 'f-capo' }, 'Capo'), fCapo)));
+    box.appendChild(h('div', { class: 'field' }, h('label', { for: 'f-artist' }, 'Artista'), fArtist));
+    box.appendChild(h('div', { class: 'field' }, h('label', { for: 'f-body' }, 'Canción'), fBody, warn, errBox));
+    if (AI) {
+      var web = !!AIlim.webSearch;
+      var panel = h('div', { class: 'aipanel', hidden: true, role: 'status', 'aria-live': 'polite' });
+      var busy = false, ctl = null;
+      var findBtn = h('button', { class: 'btn', type: 'button' }, icon('grid'), 'Buscar acordes con IA');
+      var cancelBtn = h('button', { class: 'btn', type: 'button', hidden: true, onclick: function () { if (ctl) ctl.abort(); } }, 'Cancelar');
+      var showPanel = function (nodes) { panel.textContent = ''; nodes.forEach(function (n) { if (n) panel.appendChild(n); }); panel.hidden = false; panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in'); };
+      findBtn.addEventListener('click', function () {
+        if (busy) return;
+        var lyrics = fBody.value.replace(/\r\n?/g, '\n').replace(/\s+$/, '');
+        if (!lyrics.trim()) { showPanel([h('p', { class: 'warn' }, 'Pegá primero la letra de la canción.')]); return; }
+        var hint = [fTitle.value.trim(), fArtist.value.trim()].filter(Boolean).join(' - ');
+        busy = true; ctl = new AbortController(); findBtn.disabled = true; cancelBtn.hidden = false;
+        showPanel([h('p', { class: 'sub' }, web ? 'Identificando la canción y buscando los acordes… puede tardar un minuto.' : 'Identificando la canción… puede tardar un minuto.'), h('div', { class: 'prog', 'aria-hidden': 'true' })]);
+        var opts = { signal: ctl.signal };
+        if (web) opts.webSearch = true;
+        AI.json(chordsPrompt(lyrics.slice(0, 20000), hint, web), opts).then(function (r) {
+          var text = r && typeof r.text === 'string' ? r.text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/\s+$/, '') : '';
+          var warns = r && Array.isArray(r.warnings) ? r.warnings.map(String).filter(Boolean).slice(0, 8) : [];
+          var srcs = r && Array.isArray(r.sources) ? r.sources.filter(function (x) { return x && /^https:\/\//i.test(String(x.url || '')); }).slice(0, 5) : [];
+          if (!web) warns.unshift('Sin búsqueda web: estos acordes salen de la memoria del modelo y pueden tener errores. Revisalos.');
+          var who = r && r.identified && r.title ? String(r.title) + (r.artist ? ' — ' + String(r.artist) : '') : '';
+          if (!text.trim()) {
+            showPanel([h('h3', null, who ? 'Parece ser ' + who : 'No pude identificarla'),
+              h('p', { class: 'warn' }, 'No encontré acordes confiables, así que no inventé ninguno.'),
+              warns.length ? h('ul', null, warns.map(function (w) { return h('li', null, w); })) : null]);
+            return;
+          }
+          var useBtn = h('button', { class: 'btn primary', type: 'button', onclick: function () {
+            fBody.value = text;
+            if (!fTitle.value.trim() && r.title) fTitle.value = String(r.title).slice(0, 120);
+            if (!fArtist.value.trim() && r.artist) fArtist.value = String(r.artist).slice(0, 120);
+            var cp = parseInt(r.capo, 10) || 0;
+            if (cp >= 1 && cp <= 9 && fCapo.value === '0') fCapo.value = String(cp);
+            panel.hidden = true; paintPrev(); toast('Acordes puestos: revisalos antes de guardar');
+          } }, 'Usar estos acordes');
+          showPanel([
+            h('h3', null, (who ? 'Parece ser ' + who : 'Propuesta de acordes') + (r.confidence ? ' · confianza ' + String(r.confidence) : '')),
+            h('p', { class: 'sub', style: 'margin:0 0 8px' }, (r.key ? 'Tono: ' + String(r.key) + '. ' : '') + 'Es una propuesta, no una versión oficial: comprobala de oído y corregí lo que haga falta.'),
+            warns.length ? h('ul', { class: 'aiwarn' }, warns.map(function (w) { return h('li', null, w); })) : null,
+            srcs.length ? h('div', null, h('b', null, 'Fuentes:'), h('ul', null, srcs.map(function (x) { return h('li', null, h('a', { href: String(x.url), target: '_blank', rel: 'noopener noreferrer' }, String(x.title || x.url))); }))) : null,
+            h('div', { class: 'actions' }, useBtn, h('button', { class: 'btn', type: 'button', onclick: function () { panel.hidden = true; } }, 'Descartar'))
+          ]);
+        }).catch(function (e) {
+          if (e && e.code === 'cancelled') { panel.hidden = true; return; }
+          showPanel([h('p', { class: 'warn', role: 'alert' }, aiErrorCopy(e))]);
+        }).then(function () { busy = false; ctl = null; findBtn.disabled = false; cancelBtn.hidden = true; });
+      });
+      S.runFind = function () { findBtn.click(); findBtn.scrollIntoView({ block: 'center' }); };
+      box.appendChild(h('div', { class: 'actions' }, findBtn, cancelBtn));
+      box.appendChild(panel);
+    }
+    box.appendChild(h('h2', null, 'Vista previa'));
+    box.appendChild(prevWrap);
+    requestAnimationFrame(paintPrev);
+    return box;
+  }
+
+
+  /* ---------- barra de secciones ---------- */
+  var TABS = [{ n: 'lista', l: 'Biblioteca', i: 'list' }, { n: 'afinador', l: 'Afinador', i: 'tuner' }, { n: 'mas', l: 'Más', i: 'more' }];
+  function paintTabs(route) {
+    var bar = $('#tabs');
+    var show = TABS.some(function (t) { return t.n === route; });
+    bar.hidden = !show;
+    if (!show) return;
+    if (!bar.firstChild) {
+      var inner = h('div', { class: 'tabs-in' });
+      TABS.forEach(function (t) {
+        inner.appendChild(h('button', { class: 'tab', type: 'button', 'data-tab': t.n, onclick: function () { if (S.route.name !== t.n) go({ name: t.n }); } },
+          h('span', { class: 'ic', html: ICON[t.i] }), h('span', null, t.l)));
+      });
+      bar.appendChild(inner);
+    }
+    [].forEach.call(bar.querySelectorAll('.tab'), function (b) {
+      if (b.getAttribute('data-tab') === route) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+
+  /* ---------- afinador ---------- */
+  var TU = window.Tuner;
+  var TN = { ctx: null, stream: null, an: null, buf: null, timer: 0, f: null, seen: 0, okAt: 0, done: {}, tone: null, ui: null, on: false, msg: '' };
+  function tunerNotation() { var n = S.tuner.notation; return n === 'app' ? (S.prefs.notation === 'en' ? 'en' : 'es') : n; }
+  function tunerMsg(t) { TN.msg = t; if (TN.ui && TN.ui.msg.isConnected) TN.ui.msg.textContent = t; }
+  function stopTone() {
+    var t = TN.tone; TN.tone = null;
+    if (t) { try { t.g.gain.cancelScheduledValues(0); t.g.gain.setTargetAtTime(0.0001, TN.ctx.currentTime, 0.03); t.o.stop(TN.ctx.currentTime + 0.15); } catch (e) { /* ya detenida */ } clearTimeout(t.timer); }
+    if (TN.ui && TN.ui.toneBtn.isConnected) TN.ui.toneBtn.textContent = TN.ui.toneLabel;
+  }
+  function stopTuner() {
+    stopTone();
+    clearInterval(TN.timer); TN.timer = 0;
+    if (TN.stream) { TN.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { /* nada */ } }); }
+    TN.stream = null; TN.an = null; TN.on = false; TN.f = null; TN.okAt = 0;
+    if (TN.ctx) { try { TN.ctx.close(); } catch (e) { /* nada */ } }
+    TN.ctx = null;
+    if (TN.ui && TN.ui.root.isConnected) { setReading(null); TN.ui.mic.textContent = 'Empezar a escuchar'; }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && TN.on) { stopTuner(); } });
+  window.addEventListener('pagehide', function () { stopTuner(); });
+
+  function micError(e) {
+    var n = e && e.name, inFrame = false;
+    try { inFrame = window.self !== window.top; } catch (x) { inFrame = true; }
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No encontré un micrófono en este dispositivo.';
+    if (n === 'NotReadableError') return 'El micrófono está en uso por otra aplicación.';
+    return 'No hay permiso para usar el micrófono.' + (inFrame ? ' Dentro de claude.ai puede estar bloqueado: usá la versión web o la app instalada.' : ' Activalo en los ajustes del navegador o de la app y volvé a probar.');
+  }
+  function ensureCtx() {
+    if (!TN.ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; TN.ctx = new AC(); }
+    if (TN.ctx.state === 'suspended') { try { TN.ctx.resume(); } catch (e) { /* nada */ } }
+    return TN.ctx;
+  }
+  function startTuner() {
+    if (TN.on) return;
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) { tunerMsg('Este navegador no permite usar el micrófono.'); return; }
+    tunerMsg('Esperando el permiso del micrófono…');
+    md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      if (S.route.name !== 'afinador') { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+      var ctx = ensureCtx();
+      if (!ctx) { stream.getTracks().forEach(function (t) { t.stop(); }); tunerMsg('Este navegador no permite procesar audio.'); return; }
+      var tun = TU.tuningById(S.tuner.tuning);
+      var an = ctx.createAnalyser();
+      an.fftSize = (tun.minFreq || 60) < 40 ? 8192 : 4096;
+      an.smoothingTimeConstant = 0;
+      ctx.createMediaStreamSource(stream).connect(an);
+      TN.stream = stream; TN.an = an; TN.buf = new Float32Array(an.fftSize); TN.on = true; TN.seen = 0; TN.f = null;
+      TN.timer = setInterval(tunerTick, 50);
+      tunerMsg('Escuchando. Tocá una cuerda al aire.');
+      if (TN.ui && TN.ui.mic.isConnected) TN.ui.mic.textContent = 'Dejar de escuchar';
+    }, function (e) { tunerMsg(micError(e)); });
+  }
+  function targetFor(tun, f) {
+    var strings = tun.strings;
+    if (S.tuner.mode === 'manual' && strings.length) { var mi = S.tuner.idx % strings.length; return { midi: strings[mi], idx: mi }; }
+    if (strings.length) { var i = TU.nearestString(f, strings, S.tuner.a4); return { midi: strings[i], idx: i }; }
+    return { midi: Math.round(TU.freqToMidi(f, S.tuner.a4)), idx: -1 };
+  }
+  function tunerTick() {
+    if (!TN.on || TN.tone || !TN.an) return;
+    var tun = TU.tuningById(S.tuner.tuning);
+    TN.an.getFloatTimeDomainData(TN.buf);
+    var r = TU.detect(TN.buf, TN.ctx.sampleRate, { minFreq: tun.minFreq || 60, maxFreq: tun.maxFreq || 1500 });
+    var now = performance.now();
+    if (r) {
+      if (TN.f && Math.abs(1200 * Math.log(r.freq / TN.f) / Math.LN2) > 60) TN.f = null; // otra nota: no arrastrar
+      TN.f = TU.smooth(TN.f, r.freq, 0.35); TN.seen = now;
+      setReading(TN.f);
+    } else if (TN.f != null && now - TN.seen > 700) { TN.f = null; setReading(null); }
+  }
+  function setReading(f) {
+    var u = TN.ui;
+    if (!u || !u.root.isConnected) return;
+    var tun = TU.tuningById(S.tuner.tuning);
+    if (f == null) {
+      u.root.classList.add('idle'); u.root.classList.remove('ok');
+      u.needle.style.transform = 'rotate(0deg)';
+      TN.okAt = 0;
+      var manual = S.tuner.mode === 'manual' && tun.strings.length;
+      setName(manual ? TU.label(tun.strings[S.tuner.idx % tun.strings.length], tunerNotation()) : '—');
+      u.state.textContent = TN.on ? 'Tocá una cuerda' : ''; u.meta.textContent = '';
+      u.strings.forEach(function (b) { b.classList.remove('hit'); });
+      return;
+    }
+    var t = targetFor(tun, f);
+    var c = TU.centsFrom(f, t.midi, S.tuner.a4);
+    var cc = Math.max(-50, Math.min(50, c));
+    var ok = Math.abs(c) <= 3;
+    u.root.classList.remove('idle'); u.root.classList.toggle('ok', ok);
+    u.needle.style.transform = 'rotate(' + (cc * 1.1).toFixed(2) + 'deg)';
+    setName(TU.label(t.midi, tunerNotation()));
+    u.state.textContent = ok ? '✓ Afinada' : c < 0 ? 'Baja · subí la cuerda' : 'Alta · aflojá la cuerda';
+    var rc = Math.round(c);
+    u.meta.textContent = (rc > 0 ? '+' : rc < 0 ? '−' : '') + Math.abs(rc) + ' cents · ' + f.toFixed(1) + ' Hz';
+    u.strings.forEach(function (b, i) { b.classList.toggle('hit', i === t.idx); });
+    var now = performance.now();
+    if (ok && t.idx >= 0) {
+      if (!TN.okAt) TN.okAt = now;
+      else if (now - TN.okAt > 700 && !TN.done[t.idx]) { TN.done[t.idx] = 1; u.strings[t.idx].classList.add('done'); }
+    } else TN.okAt = 0;
+  }
+  function setName(txt) {
+    var el = TN.ui.name;
+    if (el.getAttribute('data-n') === txt) return;
+    el.setAttribute('data-n', txt);
+    el.textContent = '';
+    var m = /^([A-Za-z#]+?)(-?\d+)$/.exec(txt);
+    el.appendChild(h('span', { class: 'n' }, m ? m[1] : txt));
+    if (m) el.appendChild(h('span', { class: 'o' }, m[2]));
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  }
+  function toneTarget(tun) {
+    if (tun.strings.length) {
+      var i = S.tuner.mode === 'manual' ? S.tuner.idx % tun.strings.length : (TN.f ? TU.nearestString(TN.f, tun.strings, S.tuner.a4) : 0);
+      return tun.strings[i];
+    }
+    return 69; // cromatico: La4, para comprobar la referencia
+  }
+  function playTone() {
+    if (TN.tone) { stopTone(); return; }
+    var ctx = ensureCtx();
+    if (!ctx) { tunerMsg('Este navegador no permite reproducir sonido.'); return; }
+    var tun = TU.tuningById(S.tuner.tuning);
+    var midi = toneTarget(tun);
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = TU.midiToFreq(midi, S.tuner.a4);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + 0.05);
+    o.connect(g); g.connect(ctx.destination); o.start();
+    TN.tone = { o: o, g: g, timer: setTimeout(stopTone, 3000) };
+    if (TN.ui) TN.ui.toneBtn.textContent = 'Detener nota';
+    tunerMsg('Sonando ' + TU.label(midi, tunerNotation()) + ' a ' + S.tuner.a4 + ' Hz.');
+  }
+  function gaugeSvg() {
+    var P = 160, R = 130, s = '<svg viewBox="0 0 320 190" aria-hidden="true" focusable="false">';
+    function pt(c, r) { var a = c * 1.1 * Math.PI / 180; return [(P + r * Math.sin(a)).toFixed(1), (P - r * Math.cos(a)).toFixed(1)]; }
+    var z0 = pt(-3, R), z1 = pt(3, R);
+    s += '<path class="zone" d="M' + z0[0] + ' ' + z0[1] + ' A' + R + ' ' + R + ' 0 0 1 ' + z1[0] + ' ' + z1[1] + '"/>';
+    for (var c = -50; c <= 50; c += 10) {
+      var big = c === 0 || Math.abs(c) === 50, a = pt(c, R - (big ? 18 : 11)), b = pt(c, R);
+      s += '<line class="tk' + (big ? ' mj' : '') + '" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>';
+    }
+    var l0 = pt(-50, R + 16), l1 = pt(0, R + 16), l2 = pt(50, R + 16);
+    s += '<text class="lb" x="' + l0[0] + '" y="' + l0[1] + '">−50</text><text class="lb" x="' + l1[0] + '" y="' + (+l1[1] - 2) + '">0</text><text class="lb" x="' + l2[0] + '" y="' + l2[1] + '">+50</text>';
+    s += '<g class="needle" id="tn-needle"><line x1="160" y1="160" x2="160" y2="50"/><circle cx="160" cy="160" r="8"/></g></svg>';
+    return s;
+  }
+  function refocus(k) { var e = k && document.querySelector('[data-k="' + k + '"]'); if (e) e.focus(); }
+  function viewAfinador() {
+    $('#dock').hidden = true;
+    setTop([h('div', { class: 'brand' }, 'Afinador'), themeBtn()]);
+    var st = S.tuner, tun = TU.tuningById(st.tuning), a4 = st.a4;
+    function upd(fn, focusKey) { fn(); saveTuner(); TN.done = {}; TN.okAt = 0; stopTone(); render(); refocus(focusKey); }
+    function restartIfOn() { if (TN.on) { stopTuner(); startTuner(); } }
+
+    var name = h('div', { class: 'tn-name', 'aria-hidden': 'true' });
+    var state = h('div', { class: 'tn-state', role: 'status', 'aria-live': 'polite' });
+    var meta = h('div', { class: 'tn-meta' });
+    var gauge = h('div', { class: 'tn-gauge', html: gaugeSvg() });
+    var strBtns = tun.strings.map(function (m, i) {
+      return h('button', { class: 'tn-s' + (TN.done[i] ? ' done' : ''), type: 'button', 'data-k': 's' + i, 'aria-pressed': String(st.mode === 'manual' && st.idx === i),
+        'aria-label': 'Cuerda ' + (tun.strings.length - i) + ': ' + TU.label(m, tunerNotation()) + (TN.done[i] ? ', afinada' : ''),
+        onclick: function () { upd(function () { st.mode = 'manual'; st.idx = i; }, 's' + i); } },
+        TU.noteName(m, tunerNotation()), h('small', null, String(TU.octave(m))));
+    });
+    var card = h('div', { class: 'tn-card' }, gauge, name, state, meta, strBtns.length ? h('div', { class: 'tn-strings', role: 'group', 'aria-label': 'Cuerdas de ' + tun.name }, strBtns) : null);
+    var msg = h('p', { class: 'tn-msg', role: 'status' }, TN.msg);
+    var mic = h('button', { class: 'btn primary', type: 'button', onclick: function () { if (TN.on) { stopTuner(); tunerMsg(''); } else startTuner(); } }, TN.on ? 'Dejar de escuchar' : 'Empezar a escuchar');
+    var toneLabel = tun.strings.length ? 'Escuchar la nota' : 'Escuchar La4';
+    var toneBtn = h('button', { class: 'btn', type: 'button', onclick: playTone }, TN.tone ? 'Detener nota' : toneLabel);
+
+    var tunSel = h('select', { class: 'capo', 'aria-label': 'Afinación', 'data-k': 'tun', onchange: function (e) { upd(function () { st.tuning = e.target.value; st.idx = 0; }, 'tun'); restartIfOn(); } });
+    var grp = null, lastInst = '';
+    TU.TUNINGS.forEach(function (t) {
+      if (t.inst !== lastInst) { grp = h('optgroup', { label: t.inst }); tunSel.appendChild(grp); lastInst = t.inst; }
+      grp.appendChild(h('option', { value: t.id, selected: t.id === st.tuning }, t.name));
+    });
+    function a4set(v) { return function () { upd(function () { st.a4 = TU.clampA4(v()); }, 'a4v'); }; }
+    var a4row = h('div', { class: 'tn-a4' },
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar la referencia 1 Hz', disabled: a4 <= 415, onclick: a4set(function () { return a4 - 1; }) }, '−'),
+      h('span', { class: 'val', 'data-k': 'a4v', tabindex: '-1', role: 'status', 'aria-label': 'La4 a ' + a4 + ' hertz' }, 'La4 = ' + a4),
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir la referencia 1 Hz', disabled: a4 >= 466, onclick: a4set(function () { return a4 + 1; }) }, '+'));
+    function seg(label, opts, cur, pick) {
+      return h('div', { class: 'seg-row' }, h('span', { class: 'seg-label' }, label),
+        h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(function (o) {
+          return h('button', { class: 'seg-b', type: 'button', 'aria-pressed': String(o.v === cur), onclick: function () { pick(o.v); } }, o.l);
+        })));
+    }
+    var settings = h('div', { class: 'tn-set' },
+      h('div', { class: 'seg-row' }, h('span', { class: 'seg-label' }, 'Afinación'), tunSel),
+      tun.strings.length ? seg('Modo', [{ v: 'auto', l: 'Automático' }, { v: 'manual', l: 'Una cuerda' }], st.mode, function (v) { upd(function () { st.mode = v; }); }) : null,
+      h('div', { class: 'seg-row' }, h('span', { class: 'seg-label' }, 'Referencia'), a4row),
+      seg('Presets', [{ v: 432, l: '432' }, { v: 440, l: '440' }, { v: 442, l: '442' }], a4, function (v) { upd(function () { st.a4 = v; }); }),
+      seg('Notas', [{ v: 'app', l: 'Como la app' }, { v: 'es', l: 'Do Re Mi' }, { v: 'en', l: 'C D E' }], st.notation, function (v) { upd(function () { st.notation = v; }); }));
+
+    var root = h('div', { class: 'tuner idle' }, card, msg, h('div', { class: 'tn-ctl' }, mic, toneBtn), settings,
+      h('p', { class: 'mas-p' }, 'El audio se procesa en tu dispositivo: no se guarda ni se envía a ningún lado. El micrófono se apaga al salir de esta pantalla.'));
+    TN.ui = { root: root, name: name, state: state, meta: meta, msg: msg, mic: mic, toneBtn: toneBtn, toneLabel: toneLabel, strings: strBtns, needle: gauge.querySelector('#tn-needle') };
+    setName(st.mode === 'manual' && tun.strings.length ? TU.label(tun.strings[st.idx % tun.strings.length], tunerNotation()) : '—');
+    state.textContent = TN.on ? 'Tocá una cuerda' : '';
+    return root;
+  }
+
+  /* ---------- más ---------- */
+  function viewMas() {
+    $('#dock').hidden = true;
+    setTop([h('div', { class: 'brand' }, 'Más'), themeBtn()]);
+    var box = h('div');
+    var rows = [];
+    if (window.CancioneroAI) rows.push(h('button', { class: 'row', type: 'button', onclick: function () { go({ name: 'ia' }); } },
+      h('span', { class: 't' }, h('b', null, 'Ajustes de IA'), h('span', null, AI ? 'Activada. Elegí el modelo y probá la conexión.' : 'Conectá tu propia clave para importar desde fotos y buscar acordes.'))));
+    box.appendChild(h('h2', null, 'Ajustes'));
+    if (rows.length) box.appendChild(h('div', { class: 'mas-list' }, rows));
+    else box.appendChild(h('p', { class: 'mas-p' }, 'Las funciones de IA usan la cuenta de claude.ai con la que abriste esta página.'));
+    box.appendChild(h('h2', null, 'Acerca de Mi Atril'));
+    box.appendChild(h('p', { class: 'mas-p' }, 'Mi Atril es software libre (GPL-3.0). No tiene anuncios ni rastreadores, y no hay cuentas obligatorias. Tus canciones quedan en este dispositivo; si usás IA, solo viaja lo que mandás a analizar.'));
+    box.appendChild(h('p', { class: 'mas-p' }, 'Las canciones de ejemplo son tradicionales. Cada persona carga las suyas.'));
+    return box;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var key = routeKey(S.route);
+    var keep = key === S.lastKey ? window.scrollY : 0;
+    if (key !== S.lastKey && key !== 'afinador') stopTuner();
+    if (key !== S.lastKey) { stopScroll(); S.speedShown = false; closeSheet(true); S.settingsOpen = key.indexOf('leer') === 0 ? S.settingsOpen : false; if (key.indexOf('leer') !== 0) S.menuOpen = false; }
+    var now = Date.now();
+    if (key !== S.lastKey) { S.enterKey = key; S.enterAt = now; }
+    S.entering = S.enterKey === key && now - S.enterAt < 350; // los renders seguidos del arranque no cortan la entrada
+    S.lastKey = key;
+    S.rendering = true;
+    var main = $('#main');
+    var n = S.route.name;
+    var node = n === 'afinador' ? viewAfinador() : n === 'mas' ? viewMas() : n === 'leer' ? viewLeer() : n === 'editar' ? viewEditar(false) : n === 'nueva' ? viewEditar(true) : n === 'foto' ? viewFoto() : n === 'ia' ? viewIA() : viewLista();
+    if (routeKey(S.route) !== key) { S.rendering = false; S.entering = false; return; } // la vista redirigió a otra
+    main.textContent = '';
+    main.appendChild(node);
+    paintTabs(n);
+    if (n !== 'leer') document.documentElement.style.setProperty('--dock-h', ['lista', 'afinador', 'mas'].indexOf(n) >= 0 ? $('#tabs').offsetHeight + 'px' : '0px');
+    window.scrollTo(0, keep);
+    if (n === 'leer') { fit(); requestAnimationFrame(fit); }
+    S.rendering = false; S.entering = false;
+  }
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (S.sheet) { closeSheet(); return; }
+    if (S.menuOpen) { S.menuOpen = false; render(); }
+  });
+
+  applyTheme();
+  S.route = parseHash();
+  S.lastKey = '';
+  pickBackend();
+  render();
+})();
+</script>

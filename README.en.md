@@ -1,0 +1,52 @@
+# Mi Atril
+
+**Mi Atril ("my music stand"): a free, ad-free guitar songbook.** Keep your songs with chords over the lyrics and read them on your phone: transpose, set the capo, switch between Spanish (Do, Re, Mi) and English (C, D, E) chord names, see how to play each chord, and export to PDF. No accounts, no server, no trackers.
+
+[Versión en español](README.md)
+
+| Library | Reader | Fingering | Dark mode |
+|---|---|---|---|
+| ![Library](screenshots/biblioteca.png) | ![Reader](screenshots/lector.png) | ![Fingering](screenshots/digitacion.png) | ![Dark mode](screenshots/lector-oscuro.png) |
+
+## Features
+
+- Chords aligned over the lyrics, scaled to fit the screen width.
+- Transposition by semitones, capo with comfortable-shape suggestions (★), Spanish/English notation.
+- **Sharps or flats, never mixed.** Sharps by default (Bb is shown as A#); configurable.
+- **Tuner:** its own section with guitar (standard, Drop D, half and full step down, DADGAD, open G and D), bass, ukulele and chromatic. A4 is adjustable from 415 to 466 Hz, notes can show as Do Re Mi or C D E, with automatic or single-string mode and a reference tone. Audio is processed on the device: never stored or sent.
+- **Chord mode:** tap a chord to see its guitar fingering with 3 to 6 common variants (open position, barre shapes from E, A, C, G and D, easy 4-string versions and power chords). Pick one from the thumbnails; the app remembers it for the chord strip and the PDF. All the song's chord shapes are shown at the start or the end, your choice.
+- Autoscroll with adjustable speed; keeps the screen awake.
+- PDF export (with chord diagrams), copy as text, full JSON backup.
+- Editor with live preview; understands chords-over-lyrics and [ChordPro](https://www.chordpro.org/).
+- **Considered motion:** screens slide smoothly (the song title travels from the list to the reader), the chord sheet opens with a spring and is dismissed by dragging it down, and buttons respond to touch. Only `transform` and `opacity` are animated, and everything is turned off when the system asks for *reduced motion*.
+- Works offline and installs as an app.
+- **Optional AI** with your own API key: turn a photo of a song into text, and find chords for plain lyrics.
+
+## Use it
+
+Web version on GitHub Pages: `https://YOUR-USER.github.io/YOUR-REPO/` (replace with your address once published).
+
+- **Android (Chrome):** menu ⋮ → *Install app*. **iPhone/iPad (Safari):** Share → *Add to Home Screen*.
+- **Android APK:** see *Releases*. It is signed with a debug key, so Android asks to allow installs from unknown sources. It is not on Google Play.
+
+Songs are stored **only on your device**. Export a backup from time to time, since browsers can clear their storage.
+
+## Optional AI (bring your own key)
+
+Off until you add an API key in *Ajustes de IA* (AI settings). Providers: Anthropic (Claude), OpenAI, Google Gemini, or any OpenAI-compatible server (OpenRouter, Groq, Ollama, LM Studio…). The key stays on your device and is sent only to the chosen provider along with the photo or lyrics you choose to process; usage is billed to your account there. Web search works with Anthropic, OpenAI and Gemini (it must be enabled on your account); compatible servers have none, so the app warns that chords come from the model's memory. Models that cannot read images hide the *Desde foto* button. Model names change often, so they are editable and there is a *Probar conexión* (test) button. Providers were tested only against mocked responses, not real accounts. Chord suggestions are **proposals to check by ear**; if no reliable chords are found, none are invented. Only use it with material you may copy for personal use.
+
+## Publish your own copy
+
+Fork or upload the repo, then *Settings → Pages → Deploy from a branch → `main` / `/docs`*. For the APK: *Actions → APK de Android → Run workflow*, or push a tag like `v1.0.0` and the APK appears in *Releases*. After code changes run `python3 build.py` and commit `docs/`.
+
+## Development
+
+No runtime dependencies. `python3 build.py` generates `docs/` and `dist/`; `npm test` runs the logic tests (needs `qpdf` and `poppler-utils`); UI tests use Playwright with a mocked API.
+
+## Content policy
+
+The repository does not and will not include a song catalog (most lyrics and chord charts are copyrighted) nor scrapers for other sites. Examples are traditional songs. No ads, no trackers.
+
+## License
+
+[GNU GPL v3.0 or later](LICENSE).
