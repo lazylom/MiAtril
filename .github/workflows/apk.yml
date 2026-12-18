@@ -1,0 +1,50 @@
+name: APK de Android
+# Compila la app para Android con Capacitor.
+# Manual: pestaña Actions > "APK de Android" > Run workflow. Automático: al subir una etiqueta (por ejemplo v1.0.0),
+# el APK queda adjunto en Releases.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Generar la web (docs/)
+        run: python3 build.py
+      - name: Instalar dependencias
+        run: npm install
+      - name: Crear el proyecto Android
+        run: |
+          npx cap add android
+          # permiso de cámara para sacar fotos desde el selector de imágenes
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Íconos de la app
+        continue-on-error: true
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#2250D0' --iconBackgroundColorDark '#2250D0'
+      - name: Sincronizar la web con el proyecto
+        run: npx cap sync android
+      - name: Compilar el APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Renombrar
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MiAtril.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiAtril-apk
+          path: MiAtril.apk
+      - name: Adjuntar a la release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MiAtril.apk
