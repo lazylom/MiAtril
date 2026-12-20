@@ -80,6 +80,11 @@ async function openSong(page) { await page.locator('.row').first().click(); awai
     check('lector 360px: sin scroll horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.getByRole('button', { name: 'Metrónomo' }).click();
     await page.waitForSelector('.mtrow');
+    const gb = page.locator('.mtrow [data-mt="go"]');
+    const bb = await gb.boundingBox();
+    check('mini: boton de inicio visible, con icono y tamano tocable', bb && bb.width >= 40 && bb.height >= 40 && (await gb.locator('svg').count()) === 1, JSON.stringify(bb));
+    check('mini: el boton de inicio tiene nombre accesible', (await gb.getAttribute('aria-label')) === 'Iniciar o detener el metrónomo');
+    const iconBefore = await gb.innerHTML();
     check('mini metronomo visible con bpm', (await page.locator('.mtrow .mtv').innerText()) === '100');
     check('lector 360px con metronomo: sin scroll horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.getByRole('button', { name: 'Subir 1 pulso por minuto' }).click();
@@ -88,6 +93,7 @@ async function openSong(page) { await page.locator('.row').first().click(); awai
     await page.evaluate(() => { window.__on = 0; new MutationObserver(() => { if (document.querySelector('.mtrow .mt-dot.on')) window.__on++; }).observe(document.querySelector('.mtrow'), { attributes: true, subtree: true, attributeFilter: ['class'] }); });
     await page.waitForTimeout(1400);
     check('mini metronomo late (se encienden los puntos)', (await page.evaluate(() => window.__on)) >= 1);
+    check('mini: el icono cambia a pausa al iniciar', (await gb.innerHTML()) !== iconBefore);
     check('boton queda presionado', (await page.locator('.mtrow [data-mt="go"]').getAttribute('aria-pressed')) === 'true');
     await page.screenshot({ path: OUT + '/lector-metro.png' });
     // pantalla completa
