@@ -59,7 +59,7 @@ const MOCK = (mode, web) => `
       check(tag + ': completa artista y capo', (await page.inputValue('#f-artist')) === 'Grupo X' && (await page.inputValue('#f-capo')) === '3');
       check(tag + ': vista previa en sostenidos', /La#/.test(await page.locator('#prev').innerText()), await page.locator('#prev').innerText());
     } else if (mode === 'err') {
-      check(tag + ': error de limite', /límite/.test(txt));
+      check(tag + ': error de limite', /cupo de uso/.test(txt));
     } else {
       check(tag + ': no inventa acordes', /no inventé/.test(txt) && /No reconozco/.test(txt));
       check(tag + ': texto intacto', (await page.inputValue('#f-body')) === 'Hola mundo cruel\nAdios mundo feliz');

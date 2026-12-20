@@ -71,7 +71,7 @@ const MOCK = (mode) => `
       check('ok: sin bemoles en pantalla', !/[A-Za-z]b\b|Sib|Mib|Reb|Lab|Solb/.test(flat), flat);
     } else if (mode === 'err') {
       await page.waitForSelector('.warn:not([hidden])');
-      check('err: mensaje de limite', /límite/.test(await page.locator('.warn[role=alert]').innerText()));
+      check('err: mensaje de limite', /cupo de uso/.test(await page.locator('.warn[role=alert]').innerText()));
       check('err: boton rehabilitado', await page.getByRole('button', { name: 'Leer con IA' }).isEnabled());
     } else if (mode === 'vacio') {
       await page.waitForSelector('.warn:not([hidden])');

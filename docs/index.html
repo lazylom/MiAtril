@@ -421,13 +421,23 @@
   .tone .val b { display: block; font: 700 16px var(--mono); }
   .tone .val small { color: var(--muted); font-size: 11px; }
   select.capo { flex: 1; min-width: 0; min-height: 46px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
-  .drow .btn { flex: 1; }
+  .drow .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; gap: 6px; white-space: nowrap; }
+  @media (max-width: 400px) { .drow .btn { font-size: 14px; } .drow { gap: 6px; } }
+  @media (max-width: 339px) { .drow { flex-wrap: wrap; } .drow .btn, .drow .btn.grow2 { flex: 1 1 100px; } }
   .panel { display: grid; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
   .seg-row { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
   .seg-label { font-weight: 600; font-size: 13px; color: var(--muted); min-width: 84px; }
   .seg { display: flex; flex: 1; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .seg-b { flex: 1; min-height: 40px; border: 0; background: var(--bg); font-weight: 600; font-size: 14px; border-right: 1px solid var(--line); }
   .seg-b:last-child { border-right: 0; }
+  .seg { min-width: 0; } .seg-b { min-width: 0; padding: 0 4px; }
+  .tn-a4 { flex-wrap: wrap; justify-content: center; }
+  @media (max-width: 359px) {
+    .seg-row { flex-direction: column; align-items: stretch; gap: 4px; }
+    .seg-label { min-width: 0; }
+    .seg-b { font-size: 13px; }
+    select.capo { max-width: 100%; }
+  }
   .seg-b[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
   input[type=range] { flex: 1; accent-color: var(--accent); min-height: 40px; }
   .toast { z-index: 60; position: fixed; left: 50%; bottom: calc(var(--dock-h) + 16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-weight: 600; max-width: calc(100% - 32px); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40; text-align: center; }
@@ -447,6 +457,23 @@
   .tab:focus-visible { outline-offset: -3px; }
 
   /* Afinador */
+  /* pantalla completa: solo el texto y un circulo para salir */
+  html[data-zen] #top, html[data-zen] #dock, html[data-zen] #tabs, html[data-zen] .meta, html[data-zen] .note, html[data-zen] .stripwrap { display: none !important; }
+  html[data-zen] main { padding-block: calc(14px + env(safe-area-inset-top, 0px)) 40px; }
+  .zenbtn { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); z-index: 40; width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); opacity: .55; display: grid; place-items: center; padding: 0; }
+  .zenbtn:hover, .zenbtn:focus-visible { opacity: 1; }
+  .zenbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* doble columna: solo en pantallas anchas */
+  @media (min-width: 640px) {
+    .reader.cols2 { column-count: 2; column-gap: 32px; column-rule: 1px solid var(--line); overflow-x: visible; }
+    .reader.cols2 .ln, .reader.cols2 .tabblk { break-inside: avoid; }
+    .reader.cols2 .cm { break-after: avoid; }
+  }
+  .mtrow { display: flex; align-items: center; gap: 6px; }
+  .mtrow .seg-label { min-width: 74px; }
+  .mtrow .mtv { min-width: 34px; text-align: center; font: 700 15px var(--mono); }
+  .mtrow .mt-beats { min-height: 0; gap: 5px; flex: 1; justify-content: flex-end; flex-wrap: nowrap; }
+  .mtrow .mt-dot { width: 14px; height: 14px; border-radius: 7px; }
   .metro { display: grid; gap: 14px; }
   .mt-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 12px; text-align: center; display: grid; gap: 10px; justify-items: center; }
   .mt-bpm { font: 800 76px/1 var(--ui); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
@@ -461,7 +488,7 @@
   .mt-row .ibtn { flex: none; width: 48px; height: 48px; font: 700 22px var(--ui); }
   .mt-ctl { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
   .mt-ctl .btn { flex: 1; min-width: 130px; min-height: 52px; }
-  .tuner { display: grid; gap: 14px; }
+  .tuner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .tn-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 12px 16px; text-align: center; }
   .tn-gauge { width: 100%; max-width: 360px; margin: 0 auto; display: block; }
   .tn-gauge svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -484,9 +511,9 @@
   .tuner.ok .tn-state { color: var(--ok); }
   .tn-meta { color: var(--muted); font: 600 13px var(--mono); min-height: 20px; }
   .tn-msg { color: var(--muted); font-size: 14px; min-height: 20px; text-align: center; margin: 0; }
-  .tn-strings { display: grid; grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 6px; margin-top: 12px; }
+  .tn-strings { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
   .tn-s { min-width: 48px; min-height: 52px; padding: 4px 8px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); font: 700 17px var(--ui); display: grid; justify-items: center; align-content: center; position: relative; }
-  .tn-s { min-width: 0; min-height: 68px; }
+  .tn-s { min-width: 0; min-height: 68px; padding: 4px 1px; font-size: 16px; }
   .tn-s small.num { font-size: 12px; color: var(--fg); opacity: .75; font-weight: 700; margin: 0 0 1px; }
   .tn-s small { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: -1px; }
   .tn-s[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
@@ -607,7 +634,7 @@
     @keyframes shimmer { 50% { opacity: .45; } }
     .list .row.in { animation: rise var(--d3) var(--out) backwards; animation-delay: calc(var(--i, 0) * 32ms); }
     .strip .cd.in { animation: pop 460ms var(--spring) backwards; animation-delay: calc(var(--i, 0) * 50ms + 90ms); }
-    .panel.in, .spdrow.in, .aipanel.in { animation: rise var(--d2) var(--out); }
+    .panel.in, .spdrow.in, .mtrow.in, .aipanel.in { animation: rise var(--d2) var(--out); }
     .tone .val b.bump { animation: bump 380ms var(--spring); }
     .sheet.open { animation: fadein var(--d2) var(--out); }
     .sheet.open .sheet-p { animation: sheet-in 520ms var(--spring); }
@@ -2003,6 +2030,8 @@
     edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
     heart: '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.7 8 3.6 5 6.6 5c1.9 0 3.6 1 5.4 3 1.8-2 3.5-3 5.4-3 3 0 4.9 3 3.8 6.2-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>',
     metro: '<svg viewBox="0 0 24 24"><path d="M8.5 3h7l3 17h-13z"/><path d="M12 16L16 7"/><circle cx="16" cy="7" r="1"/></svg>',
+    expand: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    shrink: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>',
     play: '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',
     pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>',
@@ -2043,12 +2072,20 @@
   ];
 
   /* ---------- estado ---------- */
+  var SPEED_MAX = 24;
+  function speedPx(n) { return 2 * Math.pow(1.2, n - 1); } // px por segundo: de 2 (muy lento) a ~130
   function loadPrefs() {
     var st = store.get('cancionero.prefs', {}) || {};
-    var p = Object.assign({ notation: 'orig', acc: 'sharp', size: 17, fit: true, speed: 4, theme: 'auto', accent: 'azul', surface: 'std', chordMode: true, diagPos: 'start' }, st);
+    var p = Object.assign({ notation: 'orig', acc: 'sharp', size: 17, fit: true, speed: 17, cols: 1, theme: 'auto', accent: 'azul', surface: 'std', chordMode: true, diagPos: 'start' }, st);
     if (st.v !== 2) p.acc = 'sharp'; // preferencia por defecto: todo con sostenidos
     p.v = 2;
-    if (!(p.speed >= 1 && p.speed <= 10)) p.speed = 4;
+    if (st.sv !== 2) { // escala anterior 1..10 (8 * v^1.2 px/s) -> escala nueva 1..24 (2 * 1.2^(n-1) px/s)
+      var old = st.speed >= 1 && st.speed <= 10 ? st.speed : 4;
+      p.speed = Math.max(1, Math.min(SPEED_MAX, Math.round(1 + Math.log(8 * Math.pow(old, 1.2) / 2) / Math.log(1.2))));
+    }
+    p.sv = 2;
+    p.cols = p.cols === 2 ? 2 : 1;
+    if (!(p.speed >= 1 && p.speed <= SPEED_MAX)) p.speed = 17;
     return p;
   }
   var S = {
@@ -2296,7 +2333,8 @@
   function fitTo(box, base) {
     box.style.setProperty('--fs', base + 'px');
     if (!S.prefs.fit) return;
-    var avail = box.clientWidth, maxW = 0;
+    var two = S.prefs.cols === 2 && window.matchMedia('(min-width: 640px)').matches;
+    var avail = two ? (box.clientWidth - 32) / 2 : box.clientWidth, maxW = 0;
     box.querySelectorAll('.ln').forEach(function (n) { if (n.scrollWidth > maxW) maxW = n.scrollWidth; });
     if (avail > 0 && maxW > avail) box.style.setProperty('--fs', (Math.floor(Math.max(9, base * avail / maxW) * 10) / 10) + 'px');
     // las tablaturas se achican solo hasta 10 px; si aun asi no entran, se desplazan dentro de su caja
@@ -2393,7 +2431,7 @@
   function tick(ts) {
     if (!AS.on) return;
     if (!AS.last) AS.last = ts;
-    AS.acc += 8 * Math.pow(S.prefs.speed, 1.2) * (ts - AS.last) / 1000;
+    AS.acc += speedPx(S.prefs.speed) * (ts - AS.last) / 1000;
     AS.last = ts;
     var step = Math.floor(AS.acc);
     if (step >= 1) {
@@ -2497,6 +2535,7 @@
     setTop([
       h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a la biblioteca', onclick: function () { stopScroll(); S.menuOpen = false; go({ name: 'lista' }); } }, icon('back')),
       h('div', { class: 'ttl' }, song.title || 'Sin título'),
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Pantalla completa', onclick: enterZen }, icon('expand')),
       song.ex ? null : h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Editar canción', onclick: function () { stopScroll(); go({ name: 'editar', id: song.id }); } }, icon('edit')),
       h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Más opciones', 'aria-expanded': String(S.menuOpen), onclick: function () { S.menuOpen = !S.menuOpen; S.confirmDel = false; render(); } }, icon('more'))
     ]);
@@ -2531,7 +2570,7 @@
     if (v.info.soundKey && v.info.capo > 0) pills.appendChild(h('span', { class: 'pill' }, 'Formas de ', h('b', null, v.info.shapeKey), ' con capo ' + v.info.capo));
     box.appendChild(h('div', { class: 'meta' }, h('h1', null, song.title || 'Sin título'), h('p', { class: 'by' }, song.artist || ''), pills));
     if (song.ex) box.appendChild(h('div', { class: 'note' }, h('span', null, 'Ejemplo incluido. Guardá una copia para poder editarla.')));
-    var reader = h('div', { class: 'reader' + (S.prefs.chordMode ? ' tap' : ''), id: 'reader' });
+    var reader = h('div', { class: 'reader' + (S.prefs.chordMode ? ' tap' : '') + (S.prefs.cols === 2 ? ' cols2' : ''), id: 'reader' });
     renderLines(reader, v, S.prefs.chordMode);
     if (S.prefs.chordMode) reader.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-chord]');
@@ -2549,14 +2588,14 @@
   }
 
   function setSpeed(n) {
-    S.prefs.speed = Math.max(1, Math.min(10, n));
+    S.prefs.speed = Math.max(1, Math.min(SPEED_MAX, n));
     savePrefs();
     var r = $('#spd'); if (r) r.value = String(S.prefs.speed);
     var l = $('#spdval'); if (l) l.textContent = String(S.prefs.speed);
   }
   function renderDock() {
     var dock = $('#dock');
-    if (S.route.name !== 'leer' || !S.dockInfo) { dock.hidden = true; return; }
+    if (S.route.name !== 'leer' || !S.dockInfo || S.zen) { dock.hidden = true; return; }
     var info = S.dockInfo;
     dock.textContent = '';
     var inn = h('div', { class: 'dock-in' });
@@ -2565,6 +2604,7 @@
         seg('Notación', [{ v: 'orig', l: 'Original' }, { v: 'es', l: 'Do Re Mi' }, { v: 'en', l: 'C D E' }], S.prefs.notation, function (x) { S.prefs.notation = x; savePrefs(); render(); }),
         seg('Alteraciones', [{ v: 'sharp', l: '# Sost.' }, { v: 'flat', l: 'b Bem.' }, { v: 'auto', l: 'Según tono' }], S.prefs.acc, function (x) { S.prefs.acc = x; savePrefs(); render(); }),
         seg('Diagramas', [{ v: 'start', l: 'Al inicio' }, { v: 'end', l: 'Al final' }], S.prefs.diagPos, function (x) { S.prefs.diagPos = x; savePrefs(); render(); }),
+        seg('Columnas', [{ v: 1, l: 'Una' }, { v: 2, l: 'Dos (pantalla ancha)' }], S.prefs.cols, function (x) { S.prefs.cols = x; savePrefs(); render(); }),
         h('div', { class: 'seg-row' }, h('span', { class: 'seg-label' }, 'Tamaño'),
           h('div', { class: 'seg' },
             h('button', { class: 'seg-b', type: 'button', 'aria-label': 'Letra más chica', onclick: function () { S.prefs.size = Math.max(11, S.prefs.size - 1); savePrefs(); fit(); } }, 'A−'),
@@ -2586,16 +2626,28 @@
     inn.appendChild(h('div', { class: 'drow' },
       h('button', { class: 'btn primary grow2', type: 'button', 'aria-pressed': String(AS.on), onclick: function () { if (AS.on) stopScroll(); else startScroll(); } }, icon(AS.on ? 'pause' : 'play'), AS.on ? 'Pausar' : 'Autoscroll'),
       h('button', { class: 'btn tog', type: 'button', 'aria-pressed': String(S.prefs.chordMode), onclick: function () { S.prefs.chordMode = !S.prefs.chordMode; savePrefs(); render(); } }, icon('grid'), 'Acordes'),
+      h('button', { class: 'ibtn bord', type: 'button', 'aria-label': 'Metrónomo', 'aria-expanded': String(!!S.metroShown), onclick: function () { S.metroShown = !S.metroShown; S.mtEnter = S.metroShown; renderDock(); } }, icon('metro')),
       h('button', { class: 'ibtn bord', type: 'button', 'aria-label': 'Ajustes', 'aria-expanded': String(S.settingsOpen), onclick: function () { S.settingsOpen = !S.settingsOpen; S.panelEnter = S.settingsOpen; renderDock(); } }, icon('sliders'))));
     if (AS.on || S.speedShown) {
       inn.appendChild(h('div', { class: 'spdrow' + (S.spdEnter ? ' in' : '') },
         h('label', { class: 'seg-label', for: 'spd' }, 'Velocidad'),
         h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Más lento', onclick: function () { setSpeed(S.prefs.speed - 1); } }, '−'),
-        h('input', { id: 'spd', type: 'range', min: '1', max: '10', value: String(S.prefs.speed), 'aria-label': 'Velocidad del autoscroll', oninput: function (e) { setSpeed(+e.target.value); } }),
+        h('input', { id: 'spd', type: 'range', min: '1', max: String(SPEED_MAX), value: String(S.prefs.speed), 'aria-label': 'Velocidad del autoscroll', oninput: function (e) { setSpeed(+e.target.value); } }),
         h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Más rápido', onclick: function () { setSpeed(S.prefs.speed + 1); } }, '+'),
         h('b', { class: 'spdval', id: 'spdval' }, String(S.prefs.speed))));
     }
-    S.spdEnter = false; S.panelEnter = false; S.bump = false;
+    if (S.metroShown) {
+      var mm = S.metro, sg = Me.signatureById(mm.sig);
+      var goMini = h('button', { class: 'ibtn', type: 'button', 'data-mt': 'go', 'aria-label': 'Iniciar o detener el metrónomo', onclick: function () { if (MT.on) stopMetro(); else startMetro(); } });
+      inn.appendChild(h('div', { class: 'mtrow' + (S.mtEnter ? ' in' : '') },
+        h('span', { class: 'seg-label' }, 'Metrónomo'), goMini,
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar 1 pulso por minuto', onclick: function () { metroSetBpm(mm.bpm - 1); } }, '−'),
+        h('b', { class: 'mtv', 'data-mt': 'bpm', role: 'status', 'aria-label': 'Pulsos por minuto' }, String(mm.bpm)),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir 1 pulso por minuto', onclick: function () { metroSetBpm(mm.bpm + 1); } }, '+'),
+        h('div', { class: 'mt-beats', 'aria-hidden': 'true' }, sg.accents.map(function (a) { return h('span', { class: 'mt-dot' + (a === 2 ? ' strong' : ''), 'data-l': String(mm.accent ? a : 0) }); }))));
+      metroSync();
+    }
+    S.spdEnter = false; S.panelEnter = false; S.bump = false; S.mtEnter = false;
     dock.appendChild(inn);
     dock.hidden = false;
     document.documentElement.style.setProperty('--dock-h', dock.offsetHeight + 'px');
@@ -2839,7 +2891,7 @@
     if (c === 'not_granted') return 'No diste permiso para usar Claude en esta página. Podés volver a intentarlo y aceptar.';
     if (c === 'bad_key') return 'Falta la API key o no es válida. Revisala en Ajustes de IA.';
     if (c === 'web_search_unavailable') return 'Tu cuenta o ese modelo no tiene habilitada la búsqueda web. Activala en el panel del proveedor o desactivá esa opción en Ajustes de IA.';
-    if (c === 'rate_limited') return 'Se alcanzó el límite de uso. Probá de nuevo en un rato.';
+    if (c === 'rate_limited') return 'Se agotó el cupo de uso del proveedor (' + aiName() + '). Los planes gratuitos suelen tener un tope por minuto y otro por día, y cada foto o búsqueda web gasta bastante. Esperá un rato o hasta mañana, probá con menos fotos a la vez o con un modelo más liviano en Ajustes de IA.';
     if (c === 'image_rejected') return 'Alguna foto no se pudo usar (formato, tamaño o cantidad), o el modelo elegido no lee imágenes. Probá con otras, con menos fotos o con otro modelo.';
     if (c === 'invalid_json') return 'La respuesta no vino en el formato esperado. Probá de nuevo; si sigue, usá menos fotos a la vez.';
     if (c === 'refused') return aiName() + ' no pudo procesar eso. Probá con otras imágenes o de nuevo.';
@@ -2942,6 +2994,19 @@
       lyrics,
       '---'
     ].join('\n');
+  }
+  function tabPrompt(hint, lyrics, web) {
+    return [
+      'Quiero la tablatura de guitarra de una canción. Tu tarea:',
+      '1) Identificá la canción.' + (hint ? ' Pista de la persona: ' + hint + '.' : '') + (lyrics ? ' También te doy un fragmento de la letra.' : ''),
+      web ? '2) Buscá en la web una tablatura confiable (guitar tab) de la parte más reconocible: intro, riff o acompañamiento principal, y basate en lo que encuentres.' : '2) No hay búsqueda web disponible: solo devolvé una tablatura si realmente la conocés bien; si no, dejá "tab" vacío.',
+      '3) Formato ASCII para guitarra de 6 cuerdas, una línea por cuerda, de la más aguda a la más grave: e, B, G, D, A, E, cada una empezando con la letra de la cuerda y "|". Solo números de traste y las técnicas h, p, b, r, /, \\, ~ y x. Barras | entre compases. Nunca uses tabuladores.',
+      '4) Cada sistema debe medir como máximo unas 60 columnas. Si la parte es más larga, dividila en varios sistemas de 6 líneas separados por una línea en blanco. Como máximo 16 compases en total.',
+      '5) No inventes notas. Si no encontrás una tablatura confiable o no reconocés la canción, devolvé "tab" vacío y explicalo en warnings. Una propuesta aproximada tiene que decir "baja" en confidence.',
+      'Respondé solo con un objeto JSON, sin texto alrededor: {"identified": boolean, "title": string, "artist": string, "part": string, "tuning": string, "capo": number, "confidence": "alta"|"media"|"baja", "tab": string, "sources": [{"title": string, "url": string}], "warnings": string[]}.',
+      'part dice qué parte es (por ejemplo "Intro" o "Riff principal"). tuning es "estándar" u otra afinación. sources son las páginas donde la encontraste (vacío si no buscaste). warnings son avisos cortos en español.',
+      lyrics ? '' : null, lyrics ? 'LETRA:' : null, lyrics ? '---' : null, lyrics || null, lyrics ? '---' : null
+    ].filter(function (x) { return x !== null; }).join('\n');
   }
   function viewEditar(isNew) {
     var song = isNew ? null : findSong(S.route.id);
@@ -3172,7 +3237,52 @@
         }).then(function () { busy = false; ctl = null; findBtn.disabled = false; cancelBtn.hidden = true; });
       });
       S.runFind = function () { findBtn.click(); findBtn.scrollIntoView({ block: 'center' }); };
-      box.appendChild(h('div', { class: 'actions' }, findBtn, cancelBtn));
+      var findTabBtn = h('button', { class: 'btn', type: 'button' }, icon('grid'), 'Buscar tablatura con IA');
+      findTabBtn.addEventListener('click', function () {
+        if (busy) return;
+        var hint = [fTitle.value.trim(), fArtist.value.trim()].filter(Boolean).join(' - ');
+        var lyr = fBody.value.replace(/\r\n?/g, '\n').trim().slice(0, 1500);
+        if (!hint && !lyr) { showPanel([h('p', { class: 'warn' }, 'Poné el título y el artista (o pegá un pedazo de la letra) para saber qué tablatura buscar.')]); return; }
+        busy = true; ctl = new AbortController(); findBtn.disabled = true; findTabBtn.disabled = true; cancelBtn.hidden = false;
+        showPanel([h('p', { class: 'sub' }, web ? 'Buscando una tablatura… puede tardar un minuto.' : 'Pensando la tablatura… puede tardar un minuto.'), h('div', { class: 'prog', 'aria-hidden': 'true' })]);
+        var opts = { signal: ctl.signal };
+        if (web) opts.webSearch = true;
+        AI.json(tabPrompt(hint, hint ? '' : lyr, web), opts).then(function (r) {
+          var raw = r && typeof r.tab === 'string' ? r.tab.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/\s+$/, '') : '';
+          var rows = raw.split('\n').filter(function (l) { return C.isTabRow(l); });
+          var warns = r && Array.isArray(r.warnings) ? r.warnings.map(String).filter(Boolean).slice(0, 8) : [];
+          var srcs = r && Array.isArray(r.sources) ? r.sources.filter(function (x) { return x && /^https:\/\//i.test(String(x.url || '')); }).slice(0, 5) : [];
+          if (!web) warns.unshift('Sin búsqueda web: esta tablatura sale de la memoria del modelo y puede tener errores.');
+          var who = r && r.identified && r.title ? String(r.title) + (r.artist ? ' — ' + String(r.artist) : '') : '';
+          if (rows.length < 4) {
+            showPanel([h('h3', null, who ? 'Parece ser ' + who : 'No pude identificarla'),
+              h('p', { class: 'warn' }, 'No encontré una tablatura confiable, así que no inventé ninguna.'),
+              warns.length ? h('ul', null, warns.map(function (w) { return h('li', null, w); })) : null]);
+            return;
+          }
+          var part = r.part ? String(r.part).replace(/[{}\r\n]/g, ' ').trim().slice(0, 60) : 'Tablatura';
+          var shown = raw.split('\n').filter(function (l) { return l.trim() || true; }).join('\n');
+          showPanel([
+            h('h3', null, (who ? 'Parece ser ' + who : 'Propuesta de tablatura') + (r.confidence ? ' · confianza ' + String(r.confidence) : '')),
+            h('p', { class: 'sub', style: 'margin:0 0 8px' }, part + (r.tuning ? ' · afinación ' + String(r.tuning) : '') + '. Es una propuesta, no una versión oficial: comprobala tocando y corregí lo que haga falta.'),
+            h('pre', { class: 'tabtxt', tabindex: '0', 'aria-label': 'Tablatura propuesta' }, shown),
+            warns.length ? h('ul', { class: 'aiwarn' }, warns.map(function (w) { return h('li', null, w); })) : null,
+            srcs.length ? h('div', null, h('b', null, 'Fuentes:'), h('ul', null, srcs.map(function (x) { return h('li', null, h('a', { href: String(x.url), target: '_blank', rel: 'noopener noreferrer' }, String(x.title || x.url))); }))) : null,
+            h('div', { class: 'actions' },
+              h('button', { class: 'btn primary', type: 'button', onclick: function () {
+                var cur = fBody.value.replace(/\s+$/, '');
+                fBody.value = (cur ? cur + '\n\n' : '') + part + '\n' + shown + '\n';
+                fBody.dispatchEvent(new Event('input'));
+                panel.hidden = true; paintPrev(); toast('Tablatura agregada al final: revisala antes de guardar');
+              } }, 'Agregar a la canción'),
+              h('button', { class: 'btn', type: 'button', onclick: function () { panel.hidden = true; } }, 'Descartar'))
+          ]);
+        }).catch(function (e) {
+          if (e && e.code === 'cancelled') { panel.hidden = true; return; }
+          showPanel([h('p', { class: 'warn', role: 'alert' }, aiErrorCopy(e))]);
+        }).then(function () { busy = false; ctl = null; findBtn.disabled = false; findTabBtn.disabled = false; cancelBtn.hidden = true; });
+      });
+      box.appendChild(h('div', { class: 'actions' }, findBtn, findTabBtn, cancelBtn));
       box.appendChild(panel);
     }
     box.appendChild(h('h2', null, 'Vista previa'));
@@ -3399,37 +3509,43 @@
     if (!ctx) { toast('Este navegador no permite reproducir sonido.'); return; }
     MT.on = true; MT.beat = 0; MT.queue = []; MT.next = ctx.currentTime + 0.08;
     metroSchedule(); MT.timer = setInterval(metroSchedule, 25); MT.raf = requestAnimationFrame(metroFrame);
-    var b = document.getElementById('mt-go'); if (b) b.textContent = 'Detener';
+    metroSync();
   }
   function stopMetro() {
     if (!MT.on) return;
     MT.on = false; clearInterval(MT.timer); cancelAnimationFrame(MT.raf); MT.timer = 0; MT.queue = [];
     metroPaint(-1);
-    var b = document.getElementById('mt-go'); if (b) b.textContent = 'Empezar';
+    metroSync();
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden) stopMetro(); });
   window.addEventListener('pagehide', stopMetro);
+  function metroSetBpm(v) {
+    var m = S.metro; m.bpm = Me.clampBpm(v); saveMetro();
+    [].forEach.call(document.querySelectorAll('[data-mt="bpm"]'), function (e) { e.textContent = String(m.bpm); });
+    [].forEach.call(document.querySelectorAll('[data-mt="name"]'), function (e) { e.textContent = Me.tempoName(m.bpm); });
+    [].forEach.call(document.querySelectorAll('input[data-mt="range"]'), function (e) { e.value = String(m.bpm); e.setAttribute('aria-valuetext', m.bpm + ' pulsos por minuto, ' + Me.tempoName(m.bpm)); });
+  }
+  function metroSync() {
+    [].forEach.call(document.querySelectorAll('[data-mt="go"]'), function (b) {
+      b.setAttribute('aria-pressed', String(MT.on));
+      if (b.classList.contains('ibtn')) { b.textContent = ''; b.appendChild(icon(MT.on ? 'pause' : 'play')); } else b.textContent = MT.on ? 'Detener' : 'Empezar';
+    });
+  }
   function viewMetronomo() {
     $('#dock').hidden = true;
     setTop([h('div', { class: 'brand' }, 'Metrónomo'), themeBtn()]);
     var m = S.metro, sig = Me.signatureById(m.sig);
-    var num = h('div', { class: 'mt-bpm', role: 'status', 'aria-live': 'off', id: 'mt-bpm' }, String(m.bpm));
-    var nm = h('div', { class: 'mt-name', id: 'mt-name' }, Me.tempoName(m.bpm));
+    var num = h('div', { class: 'mt-bpm', role: 'status', 'aria-live': 'off', id: 'mt-bpm', 'data-mt': 'bpm' }, String(m.bpm));
+    var nm = h('div', { class: 'mt-name', id: 'mt-name', 'data-mt': 'name' }, Me.tempoName(m.bpm));
     var beats = h('div', { class: 'mt-beats', 'aria-hidden': 'true' }, sig.accents.map(function (a) { return h('span', { class: 'mt-dot' + (a === 2 ? ' strong' : ''), 'data-l': String(m.accent ? a : 0) }); }));
-    var range = h('input', { type: 'range', min: Me.MIN, max: Me.MAX, step: '1', value: String(m.bpm), 'aria-label': 'Pulsos por minuto' });
-    function setBpm(v, fromRange) {
-      m.bpm = Me.clampBpm(v); saveMetro();
-      num.textContent = String(m.bpm); nm.textContent = Me.tempoName(m.bpm);
-      if (!fromRange) range.value = String(m.bpm);
-      range.setAttribute('aria-valuetext', m.bpm + ' pulsos por minuto, ' + Me.tempoName(m.bpm));
-    }
-    range.addEventListener('input', function () { setBpm(range.value, true); });
-    setBpm(m.bpm);
-    function step(d) { return function () { setBpm(m.bpm + d); }; }
-    var go_ = h('button', { class: 'btn primary', type: 'button', id: 'mt-go', onclick: function () { if (MT.on) stopMetro(); else startMetro(); } }, MT.on ? 'Detener' : 'Empezar');
+    var range = h('input', { type: 'range', min: Me.MIN, max: Me.MAX, step: '1', value: String(m.bpm), 'data-mt': 'range', 'aria-label': 'Pulsos por minuto' });
+    range.addEventListener('input', function () { metroSetBpm(range.value); });
+    metroSetBpm(m.bpm);
+    function step(d) { return function () { metroSetBpm(m.bpm + d); }; }
+    var go_ = h('button', { class: 'btn primary', type: 'button', id: 'mt-go', 'data-mt': 'go', onclick: function () { if (MT.on) stopMetro(); else startMetro(); } }, MT.on ? 'Detener' : 'Empezar');
     var tap = h('button', { class: 'btn', type: 'button', id: 'mt-tap', onclick: function () {
       MT.taps.push(performance.now()); MT.taps = MT.taps.slice(-8);
-      var b = Me.tapBpm(MT.taps); if (b) setBpm(b);
+      var b = Me.tapBpm(MT.taps); if (b) metroSetBpm(b);
     } }, 'Marcar el ritmo');
     var sigSeg = seg('Compás', Me.SIGNATURES.map(function (x) { return { v: x.id, l: x.label }; }), m.sig, function (v) { m.sig = v; saveMetro(); var was = MT.on; stopMetro(); render(); if (was) startMetro(); });
     var acc = h('button', { class: 'btn tog', type: 'button', 'aria-pressed': String(m.accent), onclick: function () { m.accent = !m.accent; saveMetro(); var was = MT.on; stopMetro(); render(); if (was) startMetro(); } }, 'Acentuar el primer pulso');
@@ -3439,7 +3555,7 @@
           h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar 1', onclick: step(-1) }, '−'), range,
           h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir 1', onclick: step(1) }, '+'))),
       h('div', { class: 'mt-ctl' }, go_, tap), sigSeg, h('div', { class: 'mt-ctl' }, acc),
-      h('p', { class: 'mas-p' }, 'El metrónomo se detiene al salir de esta pantalla o al apagar la pantalla del teléfono.'));
+      h('p', { class: 'mas-p' }, 'El metrónomo se detiene al salir de esta pantalla o al apagar la pantalla del teléfono. También lo podés usar dentro de una canción, con el botón del metrónomo.'));
     return box;
   }
   function viewAfinador() {
@@ -3460,7 +3576,7 @@
         onclick: function () { upd(function () { st.mode = 'manual'; st.idx = i; }, 's' + i); } },
         h('small', { class: 'num' }, num + 'ª'), TU.noteName(m, tunerNotation()), h('small', null, String(TU.octave(m))));
     });
-    var card = h('div', { class: 'tn-card' }, gauge, name, state, meta, strBtns.length ? h('div', { class: 'tn-strings', role: 'group', 'aria-label': 'Cuerdas de ' + tun.name }, strBtns) : null);
+    var card = h('div', { class: 'tn-card' }, gauge, name, state, meta, strBtns.length ? h('div', { class: 'tn-strings', style: '--n:' + strBtns.length, role: 'group', 'aria-label': 'Cuerdas de ' + tun.name }, strBtns) : null);
     var msg = h('p', { class: 'tn-msg', role: 'status' }, TN.msg);
     var mic = h('button', { class: 'btn primary', type: 'button', onclick: function () { if (TN.on) { stopTuner(); tunerMsg(''); } else startTuner(); } }, TN.on ? 'Dejar de escuchar' : 'Empezar a escuchar');
     var toneLabel = tun.strings.length ? 'Escuchar la nota' : 'Escuchar La4';
@@ -3499,6 +3615,61 @@
   }
 
   /* ---------- más ---------- */
+  /* ---------- pantalla completa de lectura ---------- */
+  var ZEN = { btn: null, lastTap: 0, wasOn: false, y: 0 };
+  function enterZen() {
+    if (S.zen || S.route.name !== 'leer') return;
+    S.zen = true; S.menuOpen = false;
+    document.documentElement.setAttribute('data-zen', '1');
+    if (!ZEN.btn) {
+      ZEN.btn = h('button', { class: 'zenbtn', type: 'button', 'aria-label': 'Salir de pantalla completa', onclick: function () { exitZen(); } }, icon('shrink'));
+      document.body.appendChild(ZEN.btn);
+    }
+    ZEN.btn.hidden = false;
+    document.documentElement.style.setProperty('--dock-h', '0px');
+    try { var el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) { var pr = el.requestFullscreen(); if (pr && pr.catch) pr.catch(function () { /* sin pantalla completa del sistema */ }); } } catch (e) { /* opcional */ }
+    toast('Tocá dos veces el texto para iniciar o pausar el autoscroll');
+    renderDock(); fit();
+    try { ZEN.btn.focus({ preventScroll: true }); } catch (e) { /* nada */ }
+  }
+  function exitZen(silent) {
+    if (!S.zen) return;
+    S.zen = false;
+    document.documentElement.removeAttribute('data-zen');
+    if (ZEN.btn) ZEN.btn.hidden = true;
+    try { if (document.fullscreenElement && document.exitFullscreen) { var pr = document.exitFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) { /* opcional */ }
+    if (!silent) { renderDock(); fit(); }
+  }
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && S.zen) exitZen(); });
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.zen) exitZen(); });
+  // doble toque en el texto: iniciar o pausar el autoscroll (solo en pantalla completa)
+  document.addEventListener('touchstart', function (e) {
+    if (!S.zen || e.touches.length !== 1) return;
+    var now = Date.now();
+    if (now - ZEN.lastTap > 320) { ZEN.wasOn = AS.on; ZEN.lastTap = now; return; }
+    ZEN.lastTap = 0;
+    if (ZEN.wasOn) stopScroll(); else startScroll();
+  }, { passive: true, capture: true });
+
+  /* ---------- boton Atras ---------- */
+  var BACK_UP = { leer: 'lista', nueva: 'lista', foto: 'lista', editar: 'leer', ia: 'mas', apoyar: 'mas', afinador: 'lista', metronomo: 'lista', mas: 'lista' };
+  function backStep() { // true si lo manejo la app; false si ya estamos en la biblioteca
+    if (S.zen) { exitZen(); return true; }
+    var sh = $('#sheet'); if (sh && !sh.hidden) { closeSheet(); return true; }
+    if (S.menuOpen) { S.menuOpen = false; S.confirmDel = false; render(); return true; }
+    if (S.settingsOpen && S.route.name === 'leer') { S.settingsOpen = false; renderDock(); return true; }
+    var up = BACK_UP[S.route.name];
+    if (!up) return false;
+    if (S.route.name === 'leer') stopScroll();
+    go(up === 'leer' ? { name: 'leer', id: S.route.id } : { name: up });
+    return true;
+  }
+  (function () {
+    try {
+      var C_ = window.Capacitor, A = C_ && C_.isNativePlatform && C_.isNativePlatform() && C_.Plugins && C_.Plugins.App;
+      if (A && A.addListener) A.addListener('backButton', function () { if (!backStep() && A.exitApp) A.exitApp(); });
+    } catch (e) { /* en la web el historial del navegador alcanza */ }
+  })();
   var SUPPORT = [{"label": "Ko-fi", "url": "https://ko-fi.com/lazylom"}];
   function supportLinks() {
     return SUPPORT.filter(function (l) { return l && typeof l.label === 'string' && l.label.trim() && /^https:\/\/[^\s]+$/i.test(String(l.url || '')); }).slice(0, 6);
@@ -3535,8 +3706,9 @@
       look.appendChild(h('div', { class: 'swatches', role: 'group', 'aria-labelledby': 'acc-l' }, ACCENTS.map(function (a) {
         return h('button', { class: 'sw', type: 'button', 'data-a': a.v, 'aria-label': a.l, 'aria-pressed': String(S.prefs.accent === a.v), onclick: function () { S.prefs.accent = a.v; savePrefs(); applyTheme(); paintLook(); } });
       })));
+      look.appendChild(seg('Columnas', [{ v: 1, l: 'Una' }, { v: 2, l: 'Dos' }], S.prefs.cols, function (v) { S.prefs.cols = v; savePrefs(); paintLook(); }));
       look.appendChild(seg('Fondo', [{ v: 'std', l: 'Estándar' }, { v: 'papel', l: 'Papel' }, { v: 'negro', l: 'Negro' }], S.prefs.surface, function (v) { S.prefs.surface = v; savePrefs(); applyTheme(); paintLook(); }));
-      look.appendChild(h('p', { class: 'mas-p' }, 'El negro puro solo se nota en modo oscuro y ahorra batería en pantallas OLED.'));
+      look.appendChild(h('p', { class: 'mas-p' }, 'El negro solo se nota en modo oscuro y ahorra batería en pantallas OLED. Las dos columnas de la letra se usan solo en pantallas anchas (computadora o celular acostado).'));
     }
     paintLook();
     box.appendChild(look);
@@ -3555,7 +3727,7 @@
     var keep = key === S.lastKey ? window.scrollY : 0;
     if (key !== S.lastKey && key !== 'afinador') stopTuner();
     if (key !== S.lastKey && key !== 'metronomo') stopMetro();
-    if (key !== S.lastKey) { stopScroll(); S.speedShown = false; closeSheet(true); S.settingsOpen = key.indexOf('leer') === 0 ? S.settingsOpen : false; if (key.indexOf('leer') !== 0) S.menuOpen = false; }
+    if (key !== S.lastKey) { stopScroll(); if (S.zen && key.indexOf('leer') !== 0) exitZen(true); if (key.indexOf('leer') !== 0) S.metroShown = false; S.speedShown = false; closeSheet(true); S.settingsOpen = key.indexOf('leer') === 0 ? S.settingsOpen : false; if (key.indexOf('leer') !== 0) S.menuOpen = false; }
     var now = Date.now();
     if (key !== S.lastKey) { S.enterKey = key; S.enterAt = now; }
     S.entering = S.enterKey === key && now - S.enterAt < 350; // los renders seguidos del arranque no cortan la entrada

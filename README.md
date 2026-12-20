@@ -13,9 +13,10 @@
 - **Acordes alineados sobre la letra**, con la letra ajustada al ancho de la pantalla para que no se corte nada.
 - **Transposición** de a semitonos, **capo** con sugerencia de formas cómodas (★) y cambio entre **cifrado hispano e inglés**.
 - **Sostenidos o bemoles, nunca mezclados.** Por defecto todo con sostenidos (Sib se muestra como La#); se puede cambiar en Ajustes.
+- **Lectura:** botón de pantalla completa (queda solo el texto y un círculo para salir; con doble toque se inicia o pausa el autoscroll), letra en dos columnas en pantallas anchas, metrónomo dentro de la canción y autoscroll desde 2 px/s para canciones muy lentas. El botón Atrás de Android vuelve a la pantalla anterior y solo cierra la app desde la biblioteca.
 - **Metrónomo:** de 30 a 240 pulsos por minuto, compases 4/4, 3/4, 2/4, 6/8 y 5/4, acento en el primer pulso y botón para marcar el ritmo con toques. Se detiene al salir de la pantalla.
 - **Apariencia:** tema automático, claro u oscuro; seis colores de acento y fondos Estándar, Papel o Negro (para pantallas OLED). Todas las combinaciones se verificaron con contraste mínimo 4,5:1.
-- **Tablaturas:** se leen y se escriben dentro de la canción (bloque `{start_of_tab}` … `{end_of_tab}`, o líneas ASCII pegadas, que se detectan solas). Hay un editor con grilla para guitarra, Drop D, bajo y ukelele, con técnicas (h, p, /, \\, b, ~). No se transponen y el PDF las parte en compases si son anchas. La foto con IA también las transcribe. No hay reproducción con sonido ni búsqueda de tablaturas en internet.
+- **Tablaturas:** se leen y se escriben dentro de la canción (bloque `{start_of_tab}` … `{end_of_tab}`, o líneas ASCII pegadas, que se detectan solas). Hay un editor con grilla para guitarra, Drop D, bajo y ukelele, con técnicas (h, p, /, \\, b, ~). No se transponen y el PDF las parte en compases si son anchas. La foto con IA también las transcribe y hay un botón para pedirle a la IA una tablatura aproximada (es una propuesta que hay que comprobar). No hay reproducción con sonido ni búsqueda de tablaturas en internet.
 - **Afinador:** sección propia con guitarra (estándar, Drop D, medio tono y un tono abajo, DADGAD, Sol y Re abiertos), bajo, ukelele y cromático. La referencia de La4 se ajusta de 415 a 466 Hz, las notas pueden verse en Do Re Mi o C D E, y hay modo automático o de una cuerda, y nota de referencia. El audio se procesa en el dispositivo: no se guarda ni se envía.
 - **Modo acordes:** tocá un acorde de la canción y se abre su digitación para guitarra, con 3 a 6 variantes comunes (posición abierta, cejillas de las formas de Mi, La, Do, Sol y Re, versiones fáciles de 4 cuerdas y acordes de potencia). Elegís una con las miniaturas y la app la recuerda para la tira y el PDF. Todas las formas de la canción aparecen al inicio o al final, como prefieras.
 - **Autoscroll** con velocidad regulable, y la pantalla se mantiene encendida mientras lo usás.
@@ -27,7 +28,7 @@
 
 ## Usarla
 
-La versión web está en GitHub Pages: https://lazylom.github.io/MiAtril/.
+La versión web está en GitHub Pages: `https://TU-USUARIO.github.io/TU-REPOSITORIO/` (reemplazá por tu dirección cuando la publiques).
 
 ### Instalarla como app
 
