@@ -115,5 +115,18 @@ test('suavizado logaritmico', () => {
   assert.ok(Math.abs(s - Math.sqrt(2) * 100) < 1e-6);
 });
 
+test('timbre de referencia: graves con armonicos fuertes, sin pasar de 7 kHz', () => {
+  const low = T.toneProfile(41.2), mid = T.toneProfile(329.6);
+  assert.ok(low.partials[1] > low.partials[0], 'en el Mi grave el 2o armonico supera a la fundamental');
+  assert.ok(low.partials.length >= 6 && mid.partials.length >= 4);
+  assert.ok(T.toneProfile(110).partials[1] > T.toneProfile(110).partials[0] * 0.9);
+  [41.2, 82.4, 196, 440, 1318, 3000].forEach((f) => {
+    const p = T.toneProfile(f);
+    assert.ok(p.gain >= 0.12 && p.gain <= 0.5 && p.duration > 2);
+    p.partials.forEach((a, i) => assert.ok(a > 0 && f * (i + 1) < 7000));
+  });
+  assert.ok(T.toneProfile(NaN).partials.length > 0);
+});
+
 console.log('\n' + pass + ' pasaron, ' + fail + ' fallaron');
 process.exit(fail ? 1 : 0);

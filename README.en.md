@@ -13,6 +13,9 @@
 - Chords aligned over the lyrics, scaled to fit the screen width.
 - Transposition by semitones, capo with comfortable-shape suggestions (★), Spanish/English notation.
 - **Sharps or flats, never mixed.** Sharps by default (Bb is shown as A#); configurable.
+- **Metronome:** 30–240 BPM, 4/4, 3/4, 2/4, 6/8 and 5/4, accented downbeat and tap tempo. It stops when you leave the screen.
+- **Appearance:** automatic, light or dark; six accent colours and Standard, Paper or Black (for OLED) backgrounds, all checked for 4.5:1 contrast.
+- **Tablature:** read and written inside the song (`{start_of_tab}` … `{end_of_tab}` blocks, or pasted ASCII rows, which are detected automatically). A grid editor covers guitar, Drop D, bass and ukulele with techniques (h, p, /, \\, b, ~). Tabs are not transposed, and the PDF splits wide ones at bars. Photo import with AI transcribes them too. No audio playback and no web search for tabs.
 - **Tuner:** its own section with guitar (standard, Drop D, half and full step down, DADGAD, open G and D), bass, ukulele and chromatic. A4 is adjustable from 415 to 466 Hz, notes can show as Do Re Mi or C D E, with automatic or single-string mode and a reference tone. Audio is processed on the device: never stored or sent.
 - **Chord mode:** tap a chord to see its guitar fingering with 3 to 6 common variants (open position, barre shapes from E, A, C, G and D, easy 4-string versions and power chords). Pick one from the thumbnails; the app remembers it for the chord strip and the PDF. All the song's chord shapes are shown at the start or the end, your choice.
 - Autoscroll with adjustable speed; keeps the screen awake.
@@ -42,6 +45,12 @@ Fork or upload the repo, then *Settings → Pages → Deploy from a branch → `
 ## Development
 
 No runtime dependencies. `python3 build.py` generates `docs/` and `dist/`; `npm test` runs the logic tests (needs `qpdf` and `poppler-utils`); UI tests use Playwright with a mocked API.
+
+## Supporting the project
+
+To support this project: [ko-fi.com/lazylom](https://ko-fi.com/lazylom). It is voluntary and the app works the same without it.
+
+Mi Atril is free and will stay free. To offer a way to contribute in your copy, fill in `support.json` with `https` links (Ko-fi, Liberapay, GitHub Sponsors…) and `.github/FUNDING.yml`. An empty list shows nothing. Payments happen on the platform's own site, never inside the app. If you publish on Google Play, check its payments policy on external donation links first.
 
 ## Content policy
 

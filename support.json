@@ -1,0 +1,6 @@
+{
+  "_comentario": "Enlaces de apoyo que muestra la app en Más > Apoyar el proyecto. Dejá la lista vacia y la seccion no aparece. Solo se muestran enlaces https.",
+  "links": [
+    { "label": "Ko-fi", "url": "https://ko-fi.com/lazylom" }
+  ]
+}

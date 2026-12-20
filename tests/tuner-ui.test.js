@@ -52,7 +52,7 @@ const cap = (page, sel) => page.locator(sel).innerText();
 (async () => {
   // ---- navegación + tono exacto (La2 = 110 Hz) ----
   await session(110, async (page, errors) => {
-    check('barra de secciones en la biblioteca', (await page.locator('#tabs .tab').count()) === 3 && !(await page.locator('#tabs').isHidden()));
+    check('barra de secciones en la biblioteca', (await page.locator('#tabs .tab').count()) === 4 && !(await page.locator('#tabs').isHidden()));
     check('Biblioteca marcada', (await page.locator('.tab[aria-current="page"]').innerText()).trim() === 'Biblioteca');
     await page.locator('.tab', { hasText: 'Más' }).click();
     await page.waitForSelector('text=Acerca de Mi Atril');
@@ -90,7 +90,11 @@ const cap = (page, sel) => page.locator(sel).innerText();
     await page.locator('.tn-set .seg-b', { hasText: 'C D E' }).click();
     await page.waitForTimeout(400);
     check('notación inglesa', (await page.locator('.tn-name').innerText()).replace(/\s/g, '') === 'A2', await page.locator('.tn-name').innerText());
-    check('cuerdas en inglés', /^E\s*2/.test((await page.locator('.tn-s').first().innerText()).replace(/\n/g, ' ')));
+    check('cuerdas en inglés', /6ª\s*E\s*2/.test((await page.locator('.tn-s').first().innerText()).replace(/\n/g, ' ')));
+    const geo = await page.locator('.tn-s').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { t: e.innerText.replace(/\n/g, ' '), x: Math.round(r.left), y: Math.round(r.top), r: Math.round(r.right) }; }).sort((a, b) => a.x - b.x));
+    check('cuerdas: las 6 en una sola fila', geo.length === 6 && new Set(geo.map((g) => g.y)).size === 1, JSON.stringify(geo));
+    check('cuerdas: orden visual 1ª a 6ª', geo.map((g) => g.t[0]).join('') === '123456', geo.map((g) => g.t).join(' | '));
+    check('cuerdas: ninguna se corta', geo.every((g) => g.x >= 0 && g.r <= 390), JSON.stringify(geo));
     check('referencia y notación persisten', await page.evaluate(() => { const t = JSON.parse(localStorage.getItem('cancionero.tuner')); return t.a4 === 432 && t.notation === 'en'; }));
     check('sin scroll horizontal', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     // la aguja no tiene transición con "reducir movimiento"

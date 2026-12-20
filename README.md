@@ -13,6 +13,9 @@
 - **Acordes alineados sobre la letra**, con la letra ajustada al ancho de la pantalla para que no se corte nada.
 - **Transposición** de a semitonos, **capo** con sugerencia de formas cómodas (★) y cambio entre **cifrado hispano e inglés**.
 - **Sostenidos o bemoles, nunca mezclados.** Por defecto todo con sostenidos (Sib se muestra como La#); se puede cambiar en Ajustes.
+- **Metrónomo:** de 30 a 240 pulsos por minuto, compases 4/4, 3/4, 2/4, 6/8 y 5/4, acento en el primer pulso y botón para marcar el ritmo con toques. Se detiene al salir de la pantalla.
+- **Apariencia:** tema automático, claro u oscuro; seis colores de acento y fondos Estándar, Papel o Negro (para pantallas OLED). Todas las combinaciones se verificaron con contraste mínimo 4,5:1.
+- **Tablaturas:** se leen y se escriben dentro de la canción (bloque `{start_of_tab}` … `{end_of_tab}`, o líneas ASCII pegadas, que se detectan solas). Hay un editor con grilla para guitarra, Drop D, bajo y ukelele, con técnicas (h, p, /, \\, b, ~). No se transponen y el PDF las parte en compases si son anchas. La foto con IA también las transcribe. No hay reproducción con sonido ni búsqueda de tablaturas en internet.
 - **Afinador:** sección propia con guitarra (estándar, Drop D, medio tono y un tono abajo, DADGAD, Sol y Re abiertos), bajo, ukelele y cromático. La referencia de La4 se ajusta de 415 a 466 Hz, las notas pueden verse en Do Re Mi o C D E, y hay modo automático o de una cuerda, y nota de referencia. El audio se procesa en el dispositivo: no se guarda ni se envía.
 - **Modo acordes:** tocá un acorde de la canción y se abre su digitación para guitarra, con 3 a 6 variantes comunes (posición abierta, cejillas de las formas de Mi, La, Do, Sol y Re, versiones fáciles de 4 cuerdas y acordes de potencia). Elegís una con las miniaturas y la app la recuerda para la tira y el PDF. Todas las formas de la canción aparecen al inicio o al final, como prefieras.
 - **Autoscroll** con velocidad regulable, y la pantalla se mantiene encendida mientras lo usás.
@@ -70,8 +73,11 @@ No hay dependencias de ejecución: el código es JavaScript sin bibliotecas.
 app.src.html        interfaz (HTML, CSS y JS de la app)
 lib/chords.js       acordes: lectura, transposición, capo, importar texto, ChordPro
 lib/diagrams.js     digitaciones de guitarra (verificadas nota por nota en las pruebas)
-lib/tuner.js        afinador: detección de tono (NSDF), notas y afinaciones
+lib/tuner.js        afinador: detección de tono (NSDF), notas, afinaciones y timbre de referencia
+lib/metro.js        metrónomo: tempos, compases y marcar el ritmo
+lib/tab.js          editor y formato de tablaturas (grilla, ASCII, ida y vuelta exacta)
 lib/pdf.js          generador de PDF propio
+support.json        enlaces de apoyo opcionales (lista vacía = la sección no aparece)
 standalone/         puente de la versión independiente: IA con API key, service worker, manifest, íconos
 build.py            arma docs/ (web) y dist/ (pruebas)
 tests/              pruebas
@@ -84,6 +90,12 @@ npm test                         # lógica: acordes, digitaciones y PDF (necesit
 ```
 
 Las pruebas de interfaz (`tests/ui.test.js`, `ui2`, `ai*`, `standalone`) usan [Playwright](https://playwright.dev/): `npm i --no-save playwright && npx playwright install chromium`, y luego `node tests/ui.test.js`. Las de IA usan una API simulada; no gastan saldo.
+
+## Apoyar el proyecto
+
+Si querés aportar a este proyecto: [ko-fi.com/lazylom](https://ko-fi.com/lazylom). Es voluntario y la app funciona igual sin aportar.
+
+Mi Atril es gratis y lo seguirá siendo. Si querés ofrecer una forma de aportar en tu copia, completá `support.json` con enlaces `https` (por ejemplo Ko-fi, Liberapay o GitHub Sponsors) y `.github/FUNDING.yml`. Con la lista vacía no se muestra nada. Los pagos ocurren en el sitio de cada plataforma, nunca dentro de la app. Si publicás en Google Play, revisá antes su política de pagos sobre enlaces externos de donación.
 
 ## Contenido y límites
 

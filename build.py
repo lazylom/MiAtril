@@ -16,13 +16,18 @@ root = pathlib.Path(__file__).parent
 read = lambda *p: (root.joinpath(*p)).read_text(encoding="utf-8")
 
 src = read("app.src.html")
-libs = {"/*__CHORDS__*/": read("lib", "chords.js"), "/*__PDF__*/": read("lib", "pdf.js"), "/*__DIAGRAMS__*/": read("lib", "diagrams.js"), "/*__TUNER__*/": read("lib", "tuner.js")}
+libs = {"/*__CHORDS__*/": read("lib", "chords.js"), "/*__PDF__*/": read("lib", "pdf.js"), "/*__DIAGRAMS__*/": read("lib", "diagrams.js"), "/*__TUNER__*/": read("lib", "tuner.js"), "/*__TAB__*/": read("lib", "tab.js"), "/*__METRO__*/": read("lib", "metro.js")}
 for name, code in libs.items():
     assert "</script" not in code.lower(), name + " contiene </script"
 
 
+import json
+support = json.loads(read("support.json")).get("links", [])
+assert all(str(l.get("url", "")).startswith("https://") for l in support), "support.json: solo enlaces https"
+
+
 def assemble(extra=""):
-    out = src.replace("/*__EXTRA_EXAMPLES__*/", extra)
+    out = src.replace("/*__EXTRA_EXAMPLES__*/", extra).replace("/*__SUPPORT__*/", json.dumps(support, ensure_ascii=False)[1:-1].replace("<", "\\u003c"))
     for k, v in libs.items():
         out = out.replace(k, v)
     return out
