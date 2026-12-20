@@ -27,7 +27,7 @@
 
 ## Usarla
 
-La versión web está en GitHub Pages: `https://TU-USUARIO.github.io/TU-REPOSITORIO/` (reemplazá por tu dirección cuando la publiques).
+La versión web está en GitHub Pages: `(https://lazylom.github.io/MiAtril/)` (reemplazá por tu dirección cuando la publiques).
 
 ### Instalarla como app
 
