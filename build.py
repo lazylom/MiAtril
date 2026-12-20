@@ -16,7 +16,7 @@ root = pathlib.Path(__file__).parent
 read = lambda *p: (root.joinpath(*p)).read_text(encoding="utf-8")
 
 src = read("app.src.html")
-libs = {"/*__CHORDS__*/": read("lib", "chords.js"), "/*__PDF__*/": read("lib", "pdf.js"), "/*__DIAGRAMS__*/": read("lib", "diagrams.js"), "/*__TUNER__*/": read("lib", "tuner.js"), "/*__TAB__*/": read("lib", "tab.js"), "/*__METRO__*/": read("lib", "metro.js")}
+libs = {"/*__CHORDS__*/": read("lib", "chords.js"), "/*__PDF__*/": read("lib", "pdf.js"), "/*__DIAGRAMS__*/": read("lib", "diagrams.js"), "/*__TUNER__*/": read("lib", "tuner.js"), "/*__TAB__*/": read("lib", "tab.js"), "/*__METRO__*/": read("lib", "metro.js"), "/*__SETS__*/": read("lib", "sets.js")}
 for name, code in libs.items():
     assert "</script" not in code.lower(), name + " contiene </script"
 

@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "build": "python3 build.py",
-    "test": "node tests/chords.test.js && node tests/diagrams.test.js && node tests/tuner.test.js && node tests/metro.test.js && node tests/tab.test.js && node tests/pdf.test.js"
+    "test": "node tests/chords.test.js && node tests/diagrams.test.js && node tests/tuner.test.js && node tests/metro.test.js && node tests/sets.test.js && node tests/tab.test.js && node tests/pdf.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

@@ -143,6 +143,7 @@
   .tone .val small { color: var(--muted); font-size: 11px; }
   select.capo { flex: 1; min-width: 0; min-height: 46px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-weight: 600; }
   .drow .btn { flex: 1 1 0; min-width: 0; padding-inline: 10px; gap: 6px; white-space: nowrap; }
+  .drow select { flex: 1 1 0; min-width: 0; max-width: 100%; }
   @media (max-width: 400px) { .drow .btn { font-size: 14px; } .drow { gap: 6px; } }
   @media (max-width: 339px) { .drow { flex-wrap: wrap; } .drow .btn, .drow .btn.grow2 { flex: 1 1 100px; } }
   .panel { display: grid; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
@@ -179,7 +180,7 @@
 
   /* Afinador */
   /* pantalla completa: solo el texto y un circulo para salir */
-  html[data-zen] #top, html[data-zen] #dock, html[data-zen] #tabs, html[data-zen] .meta, html[data-zen] .note, html[data-zen] .stripwrap { display: none !important; }
+  html[data-zen] #top, html[data-zen] #dock, html[data-zen] #tabs, html[data-zen] .meta, html[data-zen] .note, html[data-zen] .stripwrap, html[data-zen] .setbar { display: none !important; }
   html[data-zen] main { padding-block: calc(14px + env(safe-area-inset-top, 0px)) 40px; }
   .zenbtn { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); z-index: 40; width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); opacity: .55; display: grid; place-items: center; padding: 0; }
   .zenbtn:hover, .zenbtn:focus-visible { opacity: 1; }
@@ -195,6 +196,21 @@
   .mtrow .mtv { min-width: 34px; text-align: center; font: 700 15px var(--mono); }
   .mtrow .mt-beats { min-height: 0; gap: 5px; flex: 1; justify-content: flex-end; flex-wrap: nowrap; }
   .mtrow .mt-dot { width: 14px; height: 14px; border-radius: 7px; }
+  .setbar { display: flex; align-items: center; gap: 6px; background: var(--accent-soft); border-radius: 12px; padding: 6px 6px 6px 12px; margin: 0 0 12px; }
+  .setbar .t { flex: 1; min-width: 0; font-size: 14px; }
+  .setbar .t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .setbar .t span { color: var(--muted); }
+  .setbar .ibtn { background: var(--bg); border: 1px solid var(--line); }
+  .setbar .ibtn:disabled { opacity: .35; }
+  .nextsong { width: 100%; margin-top: 18px; min-height: 56px; justify-content: space-between; text-align: left; }
+  .setrow { display: flex; align-items: center; gap: 2px; }
+  .setrow .row { flex: 1; min-width: 0; }
+  .setrow .ibtn { flex: none; }
+  .setrow .ibtn:disabled { opacity: .3; }
+  .setrow .n { flex: none; width: 26px; text-align: right; color: var(--muted); font: 700 14px var(--mono); }
+  .setname { display: flex; gap: 8px; margin: 4px 0 12px; }
+  .setname .inp { flex: 1; min-width: 0; }
+  .pickrow { display: flex; align-items: center; gap: 8px; }
   .metro { display: grid; gap: 14px; }
   .mt-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 12px; text-align: center; display: grid; gap: 10px; justify-items: center; }
   .mt-bpm { font: 800 76px/1 var(--ui); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
@@ -435,6 +451,9 @@
 </script>
 <script>
 /*__METRO__*/
+</script>
+<script>
+/*__SETS__*/
 </script>
 <script>
 (function () {
@@ -692,7 +711,7 @@
   function viewOpts() { return { transpose: S.view.t, capo: S.view.capo, notation: S.prefs.notation, acc: S.prefs.acc }; }
 
   /* ---------- rutas ---------- */
-  function routeKey(r) { return ['lista', 'afinador', 'mas', 'nueva', 'foto', 'ia', 'apoyar', 'metronomo'].indexOf(r.name) >= 0 ? r.name : r.name + '-' + r.id; }
+  function routeKey(r) { return ['lista', 'afinador', 'mas', 'nueva', 'foto', 'ia', 'apoyar', 'metronomo', 'repertorios'].indexOf(r.name) >= 0 ? r.name : r.name + '-' + r.id; }
   function parseHash() {
     var x = (location.hash || '').replace(/^#/, '');
     if (x === 'nueva') return { name: 'nueva' };
@@ -702,12 +721,13 @@
     if (x === 'metronomo') return { name: 'metronomo' };
     if (x === 'mas') return { name: 'mas' };
     if (x === 'apoyar') return { name: 'apoyar' };
-    var m = /^(leer|editar)-([A-Za-z0-9_-]+)$/.exec(x);
+    if (x === 'repertorios') return { name: 'repertorios' };
+    var m = /^(leer|editar|repertorio)-([A-Za-z0-9_-]+)$/.exec(x);
     return m ? { name: m[1], id: m[2] } : { name: 'lista' };
   }
   /* Transicion entre vistas con la View Transitions API (mismo documento). Sin soporte o con
      "reducir movimiento" se actualiza al instante. Se nombran solo unos pocos elementos. */
-  var NAV_DEPTH = { lista: 0, afinador: 0, metronomo: 0, mas: 0, leer: 1, nueva: 1, foto: 1, ia: 1, apoyar: 1, editar: 2 };
+  var NAV_DEPTH = { lista: 0, afinador: 0, metronomo: 0, mas: 0, leer: 1, nueva: 1, foto: 1, ia: 1, apoyar: 1, repertorios: 1, repertorio: 2, editar: 2 };
   function transition(update, dir, names, done) {
     names = (names || []).filter(function (n) { return n && n.el; });
     function finish() {
@@ -838,7 +858,7 @@
   function exportBackup() {
     var songs = S.songs.map(function (s) { return { id: s.id, title: s.title, artist: s.artist, capo: s.capo | 0, body: s.body, updatedAt: s.updatedAt }; });
     var d = new Date();
-    saveFile('mi-atril-respaldo-' + d.toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'cancionero', version: 1, songs: songs }, null, 1), 'application/json');
+    saveFile('mi-atril-respaldo-' + d.toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'cancionero', version: 1, songs: songs, sets: S.sets }, null, 1), 'application/json');
   }
   function importFile(file) {
     var rd = new FileReader();
@@ -854,7 +874,9 @@
           var rec = { id: /^[A-Za-z0-9_-]+$/.test(s.id || '') ? s.id : newId(), title: String(s.title || 'Sin título'), artist: String(s.artist || ''), capo: s.capo | 0, body: String(s.body), updatedAt: Date.now() };
           chain = chain.then(function () { return S.repo.save(rec); });
         });
-        chain.then(function () { toast(n ? 'Importadas ' + n + ' canciones' : 'El archivo no tiene canciones'); }, writeFail);
+        var nsets = 0;
+        if (Array.isArray(data.sets)) { var before = S.sets.length; S.sets = SE.merge(S.sets, data.sets); saveSets(); nsets = S.sets.length - before; }
+        chain.then(function () { toast(n ? 'Importadas ' + n + ' canciones' + (nsets > 0 ? ' y ' + nsets + (nsets === 1 ? ' repertorio' : ' repertorios') : '') : 'El archivo no tiene canciones'); }, writeFail);
         return;
       }
       S.draft = { title: file.name.replace(/\.[^.]+$/, ''), body: text };
@@ -967,7 +989,7 @@
     paint();
     box.appendChild(h('h2', null, 'Respaldo'));
     box.appendChild(h('div', { class: 'actions' },
-      h('button', { class: 'btn', type: 'button', onclick: function () { if (!S.songs.length) toast('Todavía no hay canciones para respaldar.'); else exportBackup(); } }, 'Exportar respaldo'),
+      h('button', { class: 'btn', type: 'button', onclick: function () { if (!S.songs.length && !S.sets.length) toast('Todavía no hay canciones para respaldar.'); else exportBackup(); } }, 'Exportar respaldo'),
       h('button', { class: 'btn', type: 'button', onclick: pickFile }, 'Importar respaldo')));
     box.appendChild(h('p', { class: 'foot' }, 'Sin anuncios, sin rastreadores y sin muros de pago. Cada persona carga sus propias canciones.'));
     return box;
@@ -980,8 +1002,12 @@
       go({ name: 'lista' }); return h('div');
     }
     var v = C.view(buildText(song), viewOpts());
+    var pset = S.play ? setById(S.play.setId) : null, pidx = pset ? pset.ids.indexOf(song.id) : -1;
+    if (pidx < 0) { pset = null; S.play = null; }
+    var pnb = pset ? SE.neighbors(pset, pidx) : null;
+    function goSong(id) { if (!id) return; stopScroll(); S.menuOpen = false; S.view = { t: 0, capo: null }; S.play.idx = pset.ids.indexOf(id); go({ name: 'leer', id: id }); window.scrollTo(0, 0); }
     setTop([
-      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a la biblioteca', onclick: function () { stopScroll(); S.menuOpen = false; go({ name: 'lista' }); } }, icon('back')),
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': pset ? 'Volver al repertorio' : 'Volver a la biblioteca', onclick: function () { stopScroll(); S.menuOpen = false; if (pset) go({ name: 'repertorio', id: pset.id }); else go({ name: 'lista' }); } }, icon('back')),
       h('div', { class: 'ttl' }, song.title || 'Sin título'),
       h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Pantalla completa', onclick: enterZen }, icon('expand')),
       song.ex ? null : h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Editar canción', onclick: function () { stopScroll(); go({ name: 'editar', id: song.id }); } }, icon('edit')),
@@ -992,6 +1018,15 @@
       var m = h('div', { class: 'menu' });
       m.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { exportPdf(song); } }, 'Exportar a PDF'));
       m.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { copyText(song); } }, 'Copiar como texto'));
+      m.appendChild(h('div', { class: 'seg-label' }, 'Repertorios'));
+      if (!S.sets.length) m.appendChild(h('p', { class: 'mas-p', style: 'margin:0' }, 'Todavía no tenés repertorios. Creá uno en Más → Repertorios.'));
+      S.sets.forEach(function (st) {
+        var inSet = SE.has(st, song.id);
+        m.appendChild(h('button', { class: 'btn tog', type: 'button', 'aria-pressed': String(inSet), 'data-set': st.id, onclick: function () {
+          var ns = putSet(SE.toggle(st, song.id, Date.now()));
+          toast(SE.has(ns, song.id) ? 'Agregada a ' + ns.name : 'Quitada de ' + ns.name); render();
+        } }, (inSet ? '✓ En ' : 'Agregar a ') + st.name));
+      });
       if (song.ex) {
         m.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () {
           var rec = { id: newId(), title: song.title, artist: song.artist, capo: song.capo | 0, body: song.body, updatedAt: Date.now() };
@@ -1016,6 +1051,10 @@
     var pills = h('div', { class: 'pills' });
     if (v.info.soundKey) pills.appendChild(h('span', { class: 'pill' }, 'Suena en ', h('b', null, v.info.soundKey)));
     if (v.info.soundKey && v.info.capo > 0) pills.appendChild(h('span', { class: 'pill' }, 'Formas de ', h('b', null, v.info.shapeKey), ' con capo ' + v.info.capo));
+    if (pset) box.appendChild(h('div', { class: 'setbar' },
+      h('div', { class: 't' }, h('b', null, pset.name), h('span', null, 'Canción ' + (pidx + 1) + ' de ' + pset.ids.length)),
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Canción anterior', disabled: !pnb.prev, onclick: function () { goSong(pnb.prev); } }, icon('back')),
+      h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Canción siguiente', disabled: !pnb.next, onclick: function () { goSong(pnb.next); } }, h('span', { style: 'display:grid;transform:scaleX(-1)' }, icon('back')))));
     box.appendChild(h('div', { class: 'meta' }, h('h1', null, song.title || 'Sin título'), h('p', { class: 'by' }, song.artist || ''), pills));
     if (song.ex) box.appendChild(h('div', { class: 'note' }, h('span', null, 'Ejemplo incluido. Guardá una copia para poder editarla.')));
     var reader = h('div', { class: 'reader' + (S.prefs.chordMode ? ' tap' : '') + (S.prefs.cols === 2 ? ' cols2' : ''), id: 'reader' });
@@ -1028,6 +1067,12 @@
     if (strip && S.prefs.diagPos !== 'end') box.appendChild(strip);
     box.appendChild(reader);
     if (strip && S.prefs.diagPos === 'end') box.appendChild(strip);
+    if (pset) {
+      var nx = pnb.next ? findSong(pnb.next) : null;
+      box.appendChild(nx ? h('button', { class: 'btn primary nextsong', type: 'button', id: 'next-song', onclick: function () { goSong(pnb.next); } },
+        h('span', null, h('small', { style: 'display:block;opacity:.85;font-weight:600' }, 'Siguiente en el repertorio'), nx.title || 'Sin título'), h('span', { style: 'display:grid;transform:scaleX(-1)' }, icon('back')))
+        : h('p', { class: 'mas-p', style: 'text-align:center' }, 'Fin del repertorio.'));
+    }
     S.dockInfo = v.info;
     $('#dock').hidden = false;
     renderDock();
@@ -1086,14 +1131,13 @@
     }
     if (S.metroShown) {
       var mm = S.metro, sg = Me.signatureById(mm.sig);
-      var goMini = h('button', { class: 'ibtn', type: 'button', 'data-mt': 'go', 'aria-label': 'Iniciar o detener el metrónomo', onclick: function () { if (MT.on) stopMetro(); else startMetro(); } });
+      var goMini = h('button', { class: 'ibtn bord', type: 'button', 'data-mt': 'go', 'aria-pressed': String(MT.on), 'aria-label': 'Iniciar o detener el metrónomo', onclick: function () { if (MT.on) stopMetro(); else startMetro(); } }, icon(MT.on ? 'pause' : 'play'));
       inn.appendChild(h('div', { class: 'mtrow' + (S.mtEnter ? ' in' : '') },
         h('span', { class: 'seg-label' }, 'Metrónomo'), goMini,
         h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar 1 pulso por minuto', onclick: function () { metroSetBpm(mm.bpm - 1); } }, '−'),
         h('b', { class: 'mtv', 'data-mt': 'bpm', role: 'status', 'aria-label': 'Pulsos por minuto' }, String(mm.bpm)),
         h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir 1 pulso por minuto', onclick: function () { metroSetBpm(mm.bpm + 1); } }, '+'),
         h('div', { class: 'mt-beats', 'aria-hidden': 'true' }, sg.accents.map(function (a) { return h('span', { class: 'mt-dot' + (a === 2 ? ' strong' : ''), 'data-l': String(mm.accent ? a : 0) }); }))));
-      metroSync();
     }
     S.spdEnter = false; S.panelEnter = false; S.bump = false; S.mtEnter = false;
     dock.appendChild(inn);
@@ -2063,6 +2107,94 @@
   }
 
   /* ---------- más ---------- */
+  /* ---------- repertorios ---------- */
+  var SE = window.Sets;
+  S.sets = SE.normalize(store.get('cancionero.sets', []));
+  S.play = null; S.setPick = false; S.setQ = ''; S.confirmSet = false;
+  function saveSets() { store.set('cancionero.sets', S.sets); }
+  function setById(id) { for (var i = 0; i < S.sets.length; i++) if (S.sets[i].id === id) return S.sets[i]; return null; }
+  function putSet(ns) { S.sets = S.sets.map(function (x) { return x.id === ns.id ? ns : x; }); saveSets(); return ns; }
+  function validSongIds() { return S.songs.map(function (x) { return x.id; }).concat(EXAMPLES.map(function (x) { return x.id; })); }
+  function setSongs(set) { return set.ids.map(function (id) { return findSong(id); }).filter(Boolean); }
+  function openInSet(set, idx) {
+    var songs = setSongs(set); if (!songs[idx]) return;
+    S.view = { t: 0, capo: null }; S.play = { setId: set.id, idx: idx };
+    go({ name: 'leer', id: songs[idx].id });
+  }
+  function viewRepertorios() {
+    $('#dock').hidden = true;
+    setTop([h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a Más', onclick: function () { go({ name: 'mas' }); } }, icon('back')), h('div', { class: 'ttl' }, 'Repertorios')]);
+    var box = h('div');
+    box.appendChild(h('p', { class: 'sub' }, 'Armá una lista ordenada de canciones para tocar una después de la otra: un fogón, un ensayo o una función.'));
+    var inp = h('input', { class: 'inp', id: 'set-new', placeholder: 'Nombre del repertorio', maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del repertorio nuevo' });
+    function create() {
+      var ns = SE.make(newId(), inp.value, Date.now());
+      S.sets = S.sets.concat([ns]); saveSets(); S.setPick = true; S.setQ = ''; S.confirmSet = false;
+      go({ name: 'repertorio', id: ns.id });
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); create(); } });
+    box.appendChild(h('div', { class: 'setname' }, inp, h('button', { class: 'btn primary', type: 'button', onclick: create }, icon('plus'), 'Crear')));
+    if (!S.sets.length) box.appendChild(h('div', { class: 'list' }, h('div', { class: 'empty' }, 'Todavía no tenés repertorios.')));
+    else box.appendChild(h('div', { class: 'list' }, S.sets.map(function (st) {
+      var n = setSongs(st).length;
+      return h('button', { class: 'row', type: 'button', 'data-set': st.id, onclick: function () { S.setPick = false; S.confirmSet = false; go({ name: 'repertorio', id: st.id }); } },
+        h('span', { class: 't' }, h('b', null, st.name), h('span', null, n + (n === 1 ? ' canción' : ' canciones'))));
+    })));
+    return box;
+  }
+  function viewRepertorio() {
+    $('#dock').hidden = true;
+    var set = setById(S.route.id);
+    if (!set) { go({ name: 'repertorios' }); return h('div'); }
+    if (!S.loaded) { S.waiting = true; setTop([h('div', { class: 'ttl' }, 'Repertorio')]); return h('p', { class: 'sub' }, 'Cargando…'); }
+    var pruned = SE.prune(set, validSongIds());
+    if (pruned !== set) set = putSet(pruned);
+    setTop([h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a Repertorios', onclick: function () { go({ name: 'repertorios' }); } }, icon('back')), h('div', { class: 'ttl' }, set.name)]);
+    var box = h('div');
+    var nameIn = h('input', { class: 'inp', id: 'set-name', value: set.name, maxlength: '60', autocomplete: 'off', 'aria-label': 'Nombre del repertorio' });
+    function doRename() { var ns = putSet(SE.rename(set, nameIn.value, Date.now())); set = ns; toast('Nombre guardado'); render(); }
+    nameIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doRename(); } });
+    box.appendChild(h('div', { class: 'setname' }, nameIn, h('button', { class: 'btn', type: 'button', onclick: doRename }, 'Guardar nombre')));
+    var songs = set.ids.map(function (id) { return findSong(id); });
+    if (songs.length) box.appendChild(h('div', { class: 'actions' }, h('button', { class: 'btn primary', type: 'button', id: 'set-play', onclick: function () { openInSet(set, 0); } }, icon('play'), 'Tocar desde la primera')));
+    box.appendChild(h('h2', null, 'Canciones (' + songs.length + ')'));
+    if (!songs.length) box.appendChild(h('div', { class: 'list' }, h('div', { class: 'empty' }, 'El repertorio está vacío. Agregá canciones con el botón de abajo.')));
+    else box.appendChild(h('div', { class: 'list' }, songs.map(function (sg, i) {
+      function mv(d) { return function () { set = putSet(SE.move(set, i, d, Date.now())); render(); }; }
+      return h('div', { class: 'setrow', 'data-i': String(i) },
+        h('span', { class: 'n', 'aria-hidden': 'true' }, String(i + 1)),
+        h('button', { class: 'row', type: 'button', onclick: function () { openInSet(set, i); } }, h('span', { class: 't' }, h('b', null, sg.title || 'Sin título'), h('span', null, sg.artist || 'Sin artista'))),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Subir ' + (sg.title || 'canción'), disabled: i === 0, onclick: mv(-1) }, '↑'),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Bajar ' + (sg.title || 'canción'), disabled: i === songs.length - 1, onclick: mv(1) }, '↓'),
+        h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Quitar ' + (sg.title || 'canción') + ' del repertorio', onclick: function () { set = putSet(SE.removeSong(set, sg.id, Date.now())); render(); } }, icon('x')));
+    })));
+    box.appendChild(h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', id: 'set-add', 'aria-expanded': String(S.setPick), onclick: function () { S.setPick = !S.setPick; render(); } }, icon('plus'), S.setPick ? 'Cerrar la lista' : 'Agregar canciones')));
+    if (S.setPick) {
+      var pq = h('input', { class: 'search', type: 'search', id: 'set-q', placeholder: 'Buscar por título o artista', 'aria-label': 'Buscar canciones para agregar', value: S.setQ });
+      var pl = h('div', { class: 'list' });
+      function paintPick() {
+        pl.textContent = '';
+        var q = norm(S.setQ);
+        var pool = S.songs.concat(EXAMPLES).filter(function (x) { return !SE.has(set, x.id) && (!q || norm(x.title + ' ' + x.artist).indexOf(q) >= 0); })
+          .sort(function (a, b) { return String(a.title).localeCompare(String(b.title), 'es'); });
+        if (!pool.length) pl.appendChild(h('div', { class: 'empty' }, q ? 'No hay canciones que coincidan.' : 'Ya agregaste todas las canciones.'));
+        pool.forEach(function (x) {
+          pl.appendChild(h('button', { class: 'row', type: 'button', 'data-add': x.id, onclick: function () { set = putSet(SE.addSong(set, x.id, Date.now())); toast('Agregada: ' + (x.title || 'canción')); var y = window.scrollY; render(); window.scrollTo(0, y); } },
+            h('span', { class: 't' }, h('b', null, x.title || 'Sin título'), h('span', null, x.artist || 'Sin artista')), icon('plus')));
+        });
+      }
+      pq.addEventListener('input', function () { S.setQ = pq.value; paintPick(); });
+      paintPick();
+      box.appendChild(pq); box.appendChild(pl);
+    }
+    box.appendChild(h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'button', onclick: function () {
+      if (!S.confirmSet) { S.confirmSet = true; render(); return; }
+      S.sets = S.sets.filter(function (x) { return x.id !== set.id; }); saveSets(); S.confirmSet = false; S.play = null; toast('Repertorio eliminado'); go({ name: 'repertorios' });
+    } }, S.confirmSet ? '¿Seguro? Tocá otra vez para eliminar el repertorio' : 'Eliminar repertorio')));
+    box.appendChild(h('p', { class: 'mas-p' }, 'Eliminar un repertorio no borra las canciones de tu biblioteca.'));
+    return box;
+  }
+
   /* ---------- pantalla completa de lectura ---------- */
   var ZEN = { btn: null, lastTap: 0, wasOn: false, y: 0 };
   function enterZen() {
@@ -2100,7 +2232,7 @@
   }, { passive: true, capture: true });
 
   /* ---------- boton Atras ---------- */
-  var BACK_UP = { leer: 'lista', nueva: 'lista', foto: 'lista', editar: 'leer', ia: 'mas', apoyar: 'mas', afinador: 'lista', metronomo: 'lista', mas: 'lista' };
+  var BACK_UP = { leer: 'lista', nueva: 'lista', foto: 'lista', editar: 'leer', ia: 'mas', apoyar: 'mas', repertorios: 'mas', repertorio: 'repertorios', afinador: 'lista', metronomo: 'lista', mas: 'lista' };
   function backStep() { // true si lo manejo la app; false si ya estamos en la biblioteca
     if (S.zen) { exitZen(); return true; }
     var sh = $('#sheet'); if (sh && !sh.hidden) { closeSheet(); return true; }
@@ -2108,7 +2240,7 @@
     if (S.settingsOpen && S.route.name === 'leer') { S.settingsOpen = false; renderDock(); return true; }
     var up = BACK_UP[S.route.name];
     if (!up) return false;
-    if (S.route.name === 'leer') stopScroll();
+    if (S.route.name === 'leer') { stopScroll(); if (S.play && setById(S.play.setId)) { go({ name: 'repertorio', id: S.play.setId }); return true; } }
     go(up === 'leer' ? { name: 'leer', id: S.route.id } : { name: up });
     return true;
   }
@@ -2145,6 +2277,9 @@
     var sup = supportLinks();
     if (sup.length) rows.push(h('button', { class: 'row', type: 'button', onclick: function () { go({ name: 'apoyar' }); } },
       h('span', { class: 't' }, h('b', null, 'Apoyar el proyecto'), h('span', null, 'Mi Atril es gratis y no tiene anuncios.')), icon('heart')));
+    box.appendChild(h('h2', null, 'Biblioteca'));
+    box.appendChild(h('div', { class: 'mas-list' }, h('button', { class: 'row', type: 'button', id: 'mas-sets', onclick: function () { go({ name: 'repertorios' }); } },
+      h('span', { class: 't' }, h('b', null, 'Repertorios'), h('span', null, S.sets.length ? S.sets.length + (S.sets.length === 1 ? ' repertorio' : ' repertorios') : 'Listas de canciones para tocar en orden')))));
     box.appendChild(h('h2', null, 'Apariencia'));
     var look = h('div', { class: 'look' });
     function paintLook() {
@@ -2175,7 +2310,7 @@
     var keep = key === S.lastKey ? window.scrollY : 0;
     if (key !== S.lastKey && key !== 'afinador') stopTuner();
     if (key !== S.lastKey && key !== 'metronomo') stopMetro();
-    if (key !== S.lastKey) { stopScroll(); if (S.zen && key.indexOf('leer') !== 0) exitZen(true); if (key.indexOf('leer') !== 0) S.metroShown = false; S.speedShown = false; closeSheet(true); S.settingsOpen = key.indexOf('leer') === 0 ? S.settingsOpen : false; if (key.indexOf('leer') !== 0) S.menuOpen = false; }
+    if (key !== S.lastKey) { if (['leer', 'repertorio', 'editar'].indexOf(S.route.name) < 0) S.play = null; stopScroll(); if (S.zen && key.indexOf('leer') !== 0) exitZen(true); if (key.indexOf('leer') !== 0) S.metroShown = false; S.speedShown = false; closeSheet(true); S.settingsOpen = key.indexOf('leer') === 0 ? S.settingsOpen : false; if (key.indexOf('leer') !== 0) S.menuOpen = false; }
     var now = Date.now();
     if (key !== S.lastKey) { S.enterKey = key; S.enterAt = now; }
     S.entering = S.enterKey === key && now - S.enterAt < 350; // los renders seguidos del arranque no cortan la entrada
@@ -2183,7 +2318,7 @@
     S.rendering = true;
     var main = $('#main');
     var n = S.route.name;
-    var node = n === 'afinador' ? viewAfinador() : n === 'metronomo' ? viewMetronomo() : n === 'mas' ? viewMas() : n === 'leer' ? viewLeer() : n === 'editar' ? viewEditar(false) : n === 'nueva' ? viewEditar(true) : n === 'foto' ? viewFoto() : n === 'ia' ? viewIA() : n === 'apoyar' ? viewApoyar() : viewLista();
+    var node = n === 'afinador' ? viewAfinador() : n === 'metronomo' ? viewMetronomo() : n === 'mas' ? viewMas() : n === 'leer' ? viewLeer() : n === 'editar' ? viewEditar(false) : n === 'nueva' ? viewEditar(true) : n === 'foto' ? viewFoto() : n === 'ia' ? viewIA() : n === 'apoyar' ? viewApoyar() : n === 'repertorios' ? viewRepertorios() : n === 'repertorio' ? viewRepertorio() : viewLista();
     if (routeKey(S.route) !== key) { S.rendering = false; S.entering = false; return; } // la vista redirigió a otra
     main.textContent = '';
     main.appendChild(node);

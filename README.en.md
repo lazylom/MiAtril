@@ -13,6 +13,7 @@
 - Chords aligned over the lyrics, scaled to fit the screen width.
 - Transposition by semitones, capo with comfortable-shape suggestions (★), Spanish/English notation.
 - **Sharps or flats, never mixed.** Sharps by default (Bb is shown as A#); configurable.
+- **Setlists:** ordered song lists (More → Repertorios). Build, reorder and play them one after another with Previous and Next, or add songs from each song's menu. They are included in the backup.
 - **Reading:** full-screen button (only the text and a circle to exit remain; double-tap starts or pauses autoscroll), two-column lyrics on wide screens, a metronome inside the song, and autoscroll down to 2 px/s for very slow songs. Android's Back button returns to the previous screen and only closes the app from the library.
 - **Metronome:** 30–240 BPM, 4/4, 3/4, 2/4, 6/8 and 5/4, accented downbeat and tap tempo. It stops when you leave the screen.
 - **Appearance:** automatic, light or dark; six accent colours and Standard, Paper or Black (for OLED) backgrounds, all checked for 4.5:1 contrast.

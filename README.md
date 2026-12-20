@@ -13,6 +13,7 @@
 - **Acordes alineados sobre la letra**, con la letra ajustada al ancho de la pantalla para que no se corte nada.
 - **Transposición** de a semitonos, **capo** con sugerencia de formas cómodas (★) y cambio entre **cifrado hispano e inglés**.
 - **Sostenidos o bemoles, nunca mezclados.** Por defecto todo con sostenidos (Sib se muestra como La#); se puede cambiar en Ajustes.
+- **Repertorios:** listas ordenadas de canciones (Más → Repertorios). Se arman, reordenan y tocan una tras otra con Anterior y Siguiente, y se agregan también desde el menú de cada canción. Van incluidos en el respaldo.
 - **Lectura:** botón de pantalla completa (queda solo el texto y un círculo para salir; con doble toque se inicia o pausa el autoscroll), letra en dos columnas en pantallas anchas, metrónomo dentro de la canción y autoscroll desde 2 px/s para canciones muy lentas. El botón Atrás de Android vuelve a la pantalla anterior y solo cierra la app desde la biblioteca.
 - **Metrónomo:** de 30 a 240 pulsos por minuto, compases 4/4, 3/4, 2/4, 6/8 y 5/4, acento en el primer pulso y botón para marcar el ritmo con toques. Se detiene al salir de la pantalla.
 - **Apariencia:** tema automático, claro u oscuro; seis colores de acento y fondos Estándar, Papel o Negro (para pantallas OLED). Todas las combinaciones se verificaron con contraste mínimo 4,5:1.
@@ -76,6 +77,7 @@ lib/chords.js       acordes: lectura, transposición, capo, importar texto, Chor
 lib/diagrams.js     digitaciones de guitarra (verificadas nota por nota en las pruebas)
 lib/tuner.js        afinador: detección de tono (NSDF), notas, afinaciones y timbre de referencia
 lib/metro.js        metrónomo: tempos, compases y marcar el ritmo
+lib/sets.js         repertorios: listas ordenadas de canciones
 lib/tab.js          editor y formato de tablaturas (grilla, ASCII, ida y vuelta exacta)
 lib/pdf.js          generador de PDF propio
 support.json        enlaces de apoyo opcionales (lista vacía = la sección no aparece)
