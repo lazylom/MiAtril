@@ -59,14 +59,6 @@ Cómo funciona y qué tener en cuenta:
 - En claude.ai (el Artifact) la IA es siempre Claude, con tu cuenta, sin clave.
 - Usá la IA solo con material que tengas derecho a copiar para tu uso personal.
 
-## Publicar tu propia copia
-
-1. Hacé un *fork* o subí este repositorio a tu cuenta de GitHub.
-2. **Web:** *Settings → Pages → Build and deployment → Deploy from a branch → rama `main`, carpeta `/docs`*. En un minuto queda publicada.
-3. **APK:** pestaña *Actions → APK de Android → Run workflow*, o subí una etiqueta (`git tag v1.0.0 && git push --tags`) y el APK queda en *Releases*. También se puede descargar como artefacto de la ejecución.
-
-Si cambiás el código, regenerá la web con `python3 build.py` y subí también la carpeta `docs/` (la integración continua avisa si quedó desactualizada).
-
 ## Desarrollo
 
 No hay dependencias de ejecución: el código es JavaScript sin bibliotecas.
