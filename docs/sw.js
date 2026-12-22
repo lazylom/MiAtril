@@ -1,7 +1,7 @@
 /* Mi Atril · SPDX-License-Identifier: GPL-3.0-or-later
  * Service worker: guarda la app para usarla sin conexion. La version cambia con cada build,
  * y al activarse borra las cache viejas. */
-var VERSION = 'bdc72107af';
+var VERSION = '177b5f5164';
 var CACHE = 'cancionero-' + VERSION;
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png'];
 
