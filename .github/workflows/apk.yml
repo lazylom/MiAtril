@@ -3,6 +3,9 @@ name: APK de Android
 # Manual: pestaña Actions > "APK de Android" > Run workflow. Si en "tag" escribís la etiqueta de una release que ya
 # creaste (por ejemplo v1.0.0), el APK se adjunta a esa release. Automático: al publicar una release (o al subir una
 # etiqueta que empiece con v), el APK queda adjunto en Releases.
+# Firma: si cargaste los 4 secretos KEYSTORE_BASE64, KS_PASS, KS_ALIAS y KS_KEY_PASS (ver README), el APK sale firmado
+# con tu clave y se puede instalar encima de la versión anterior sin perder canciones. Sin secretos, sale con clave de
+# prueba (cambia en cada compilación: sirve para probar, no para actualizar).
 on:
   workflow_dispatch:
     inputs:
@@ -31,7 +34,18 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Versión
+        id: ver
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+        run: |
+          if [ -n "$TAG" ]; then V="${TAG#v}"; else V="$(node -p "require('./package.json').version")"; fi
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' || { echo "::error::La etiqueta '$TAG' no es una versión válida (ej. v1.2.3)"; exit 1; }
+          echo "name=$V" >> "$GITHUB_OUTPUT"
+          echo "Versión: $V (código ${{ github.run_number }})"
       - name: Generar la web (docs/)
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.name }}
         run: python3 build.py
       - name: Instalar dependencias
         run: npm install
@@ -40,23 +54,73 @@ jobs:
           npx cap add android
           # permiso de cámara para sacar fotos desde el selector de imágenes
           sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+      - name: Número de versión de Android
+        env:
+          VNAME: ${{ steps.ver.outputs.name }}
+        run: |
+          F=android/app/build.gradle
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"${VNAME%%-*}\"/" "$F"
+          grep -E "versionCode ${{ github.run_number }}\$" "$F" >/dev/null || { echo "::error::No se pudo fijar versionCode en $F"; cat "$F"; exit 1; }
+          grep -F "versionName \"${VNAME%%-*}\"" "$F" >/dev/null || { echo "::error::No se pudo fijar versionName en $F"; exit 1; }
       - name: Íconos de la app
         continue-on-error: true
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#2250D0' --iconBackgroundColorDark '#2250D0'
       - name: Sincronizar la web con el proyecto
         run: npx cap sync android
-      - name: Compilar el APK
+      - name: Preparar la firma
+        id: sign
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+          KP: ${{ secrets.KS_PASS }}
+          KA: ${{ secrets.KS_ALIAS }}
+          KK: ${{ secrets.KS_KEY_PASS }}
+        run: |
+          if [ -n "$KS" ] && [ -n "$KP" ] && [ -n "$KA" ] && [ -n "$KK" ]; then
+            echo "$KS" | base64 -d > android/app/release.jks
+            printf '\n' >> android/app/build.gradle
+            cat .github/signing.gradle >> android/app/build.gradle
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Faltan los secretos de firma: el APK saldrá con clave de prueba y no se podrá instalar encima de otra versión."
+          fi
+      - name: Compilar el APK firmado
+        if: steps.sign.outputs.signed == 'true'
+        working-directory: android
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+          KS_ALIAS: ${{ secrets.KS_ALIAS }}
+          KS_KEY_PASS: ${{ secrets.KS_KEY_PASS }}
+        run: ./gradlew assembleRelease
+      - name: Compilar el APK de prueba
+        if: steps.sign.outputs.signed != 'true'
         working-directory: android
         run: ./gradlew assembleDebug
-      - name: Renombrar
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk MiAtril.apk
+      - name: Renombrar y verificar
+        run: |
+          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk MiAtril.apk
+            APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+            "$APKSIGNER" verify --print-certs MiAtril.apk | tee cert.txt
+            echo "### APK firmado" >> "$GITHUB_STEP_SUMMARY"
+            grep -i "SHA-256" cert.txt | head -1 >> "$GITHUB_STEP_SUMMARY"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk MiAtril.apk
+            echo "### APK de prueba (sin firma propia)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          sha256sum MiAtril.apk > MiAtril.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: MiAtril-apk
-          path: MiAtril.apk
+          path: |
+            MiAtril.apk
+            MiAtril.apk.sha256
       - name: Adjuntar a la release
         if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          files: MiAtril.apk
+          files: |
+            MiAtril.apk
+            MiAtril.apk.sha256
+          generate_release_notes: true
           tag_name: ${{ github.event.release.tag_name || inputs.tag || github.ref_name }}

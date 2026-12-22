@@ -1,0 +1,33 @@
+name: Algo no funciona
+description: Contá qué pasó para poder reproducirlo
+labels: [bug]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué pasó y qué esperabas
+    validations:
+      required: true
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para repetirlo
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Mi Atril
+      description: La ves en Más → Acerca de Mi Atril
+    validations:
+      required: true
+  - type: dropdown
+    id: donde
+    attributes:
+      label: Dónde lo usás
+      options: [App Android (APK), Web en el celular, Web en la computadora]
+  - type: input
+    id: equipo
+    attributes:
+      label: Marca y modelo del equipo, y navegador
+  - type: markdown
+    attributes:
+      value: No pegues canciones con derechos de autor ni tus claves de IA.
