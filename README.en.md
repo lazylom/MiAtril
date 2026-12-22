@@ -32,7 +32,7 @@
 Web version on GitHub Pages: `https://YOUR-USER.github.io/YOUR-REPO/` (replace with your address once published).
 
 - **Android (Chrome):** menu ⋮ → *Install app*. **iPhone/iPad (Safari):** Share → *Add to Home Screen*.
-- **Android APK:** see *Releases*. It is signed with a debug key, so Android asks to allow installs from unknown sources. It is not on Google Play.
+- **Android APK:** see *Releases*. Android asks to allow installs from unknown sources. It is not on Google Play.
 
 Songs are stored **only on your device**. Export a backup from time to time, since browsers can clear their storage.
 
@@ -42,7 +42,7 @@ Off until you add an API key in *Ajustes de IA* (AI settings). Providers: Anthro
 
 ## Publish your own copy
 
-Fork or upload the repo, then *Settings → Pages → Deploy from a branch → `main` / `/docs`*. For the APK: *Actions → APK de Android → Run workflow*, or push a tag like `v1.0.0` and the APK appears in *Releases*. After code changes run `python3 build.py` and commit `docs/`.
+Fork or upload the repo, then *Settings → Pages → Source: GitHub Actions* (the *Publicar la web* workflow deploys on every push to `main`). For the APK: *Actions → APK de Android → Run workflow*, or publish a release / push a tag like `v1.1.0` and the APK appears in *Releases* with a `.sha256` file and generated notes. To keep updates installable over older versions, sign with your own key: create a keystore with `keytool -genkeypair -v -keystore miatril.jks -alias miatril -keyalg RSA -keysize 2048 -validity 10000`, then add the repository secrets `KEYSTORE_BASE64` (`base64 -w0 miatril.jks`), `KS_PASS`, `KS_ALIAS`, `KS_KEY_PASS`. Never commit the keystore, and keep a backup: without it you cannot ship updates. Without the secrets the APK uses a throwaway debug key. Release flow: bump `package.json`, update `CHANGELOG.md`, run `python3 build.py`, tag `vX.Y.Z` (the tag becomes the app version). To enable *Buscar actualizaciones* in the app, set `{"repo": "user/repo"}` in `project.json`.
 
 ## Development
 

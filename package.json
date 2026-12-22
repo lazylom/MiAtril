@@ -1,12 +1,12 @@
 {
   "name": "mi-atril",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Mi Atril: tu cancionero libre y sin anuncios: acordes sobre la letra, transposición, capo, digitaciones y PDF.",
   "license": "GPL-3.0-or-later",
   "private": true,
   "scripts": {
     "build": "python3 build.py",
-    "test": "node tests/chords.test.js && node tests/diagrams.test.js && node tests/tuner.test.js && node tests/metro.test.js && node tests/sets.test.js && node tests/tab.test.js && node tests/pdf.test.js"
+    "test": "node tests/chords.test.js && node tests/diagrams.test.js && node tests/tuner.test.js && node tests/metro.test.js && node tests/sets.test.js && node tests/tab.test.js && node tests/pdf.test.js && node tests/upkeep.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

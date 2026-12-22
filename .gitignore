@@ -4,3 +4,5 @@ dist/
 private/
 *.apk
 .DS_Store
+*.jks
+*.keystore

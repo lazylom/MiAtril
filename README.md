@@ -29,13 +29,13 @@
 
 ## Usarla
 
-La versión web está en GitHub Pages: https://lazylom.github.io/MiAtril/
+La versión web está en GitHub Pages: `https://TU-USUARIO.github.io/TU-REPOSITORIO/` (reemplazá por tu dirección cuando la publiques).
 
 ### Instalarla como app
 
 - **Android (Chrome):** menú ⋮ → *Instalar app* o *Añadir a la pantalla de inicio*.
 - **iPhone / iPad (Safari):** botón Compartir → *Añadir a pantalla de inicio*.
-- **APK para Android:** en la sección *Releases* del repositorio hay un `MiAtril.apk`. Está firmado con una clave de depuración, así que Android pide permitir la instalación desde orígenes desconocidos. No está en Google Play.
+- **APK para Android:** en la sección *Releases* del repositorio hay un `MiAtril.apk`. Android pide permitir la instalación desde orígenes desconocidos. Si el APK está firmado con la clave del proyecto se puede actualizar encima; si dice «clave de prueba» en la release, desinstalar borra tus canciones, así que exportá un respaldo antes. No está en Google Play.
 
 Una vez abierta la primera vez, la app queda guardada y funciona sin internet.
 
@@ -58,6 +58,39 @@ Cómo funciona y qué tener en cuenta:
 - Los nombres de modelo cambian seguido: se pueden editar y hay un botón *Probar conexión*. Las claves y el soporte de cada proveedor se probaron solo con respuestas simuladas, no con cuentas reales.
 - En claude.ai (el Artifact) la IA es siempre Claude, con tu cuenta, sin clave.
 - Usá la IA solo con material que tengas derecho a copiar para tu uso personal.
+
+## Publicar tu propia copia
+
+1. Hacé un *fork* o subí este repositorio a tu cuenta de GitHub.
+2. **Web:** *Settings → Pages → Build and deployment → Source: **GitHub Actions***. Desde ahí, cada cambio en `main` publica la web solo (workflow *Publicar la web*). Si preferís el modo simple, *Deploy from a branch → `main` / `/docs`* también funciona.
+3. **APK:** pestaña *Actions → APK de Android → Run workflow*, o publicá una release (o subí una etiqueta con `git tag v1.1.0 && git push --tags`) y el APK queda en *Releases*, con su archivo `.sha256` y las notas generadas. Para adjuntarlo a una release ya creada, corré el workflow a mano y escribí su etiqueta en el campo *tag*.
+
+### Firmar el APK con tu propia clave (para poder actualizar sin perder canciones)
+
+Sin firma propia, cada APK sale con una clave de prueba distinta: Android no deja instalarlo encima del anterior y, al desinstalar, se pierden las canciones. Para evitarlo, una sola vez:
+
+1. En tu computadora, creá la clave (guardá el archivo y las contraseñas en un lugar seguro; **si la perdés no vas a poder publicar actualizaciones de la misma app**):
+   ```
+   keytool -genkeypair -v -keystore miatril.jks -alias miatril -keyalg RSA -keysize 2048 -validity 10000
+   ```
+2. Convertila a texto: `base64 -w0 miatril.jks` (en macOS: `base64 -i miatril.jks`).
+3. En GitHub: *Settings → Secrets and variables → Actions → New repository secret*, y creá cuatro:
+   `KEYSTORE_BASE64` (el texto del paso 2), `KS_PASS` (contraseña del almacén), `KS_ALIAS` (`miatril`) y `KS_KEY_PASS` (contraseña de la clave; si dejaste la misma, repetila).
+4. **Nunca subas `miatril.jks` al repositorio** (`.gitignore` ya ignora `*.jks`).
+
+El workflow detecta los secretos solo. En el resumen de cada ejecución aparece la huella SHA-256 del certificado: debe ser siempre la misma.
+
+### Publicar una versión nueva
+
+1. Subí el número en `package.json` (por ejemplo `1.1.0`) y anotá los cambios en `CHANGELOG.md`.
+2. Corré `python3 build.py` y subí también `docs/`.
+3. Creá la release con la etiqueta `v1.1.0` (igual al número de `package.json`). El workflow toma la versión de la etiqueta, la muestra en *Más → Acerca de* y la usa como versión de Android.
+
+### Aviso de versión nueva dentro de la app
+
+Poné tu `usuario/repositorio` en `project.json` (`{"repo": "tu-usuario/tu-repo"}`) y regenerá con `python3 build.py`. En *Más* aparece *Buscar actualizaciones*, que consulta la última release en GitHub solo cuando se toca el botón. Con `repo` vacío no hay botón y la app no hace ninguna consulta.
+
+Si cambiás el código, regenerá la web con `python3 build.py` y subí también la carpeta `docs/` (la integración continua avisa si quedó desactualizada).
 
 ## Desarrollo
 

@@ -16,7 +16,7 @@ root = pathlib.Path(__file__).parent
 read = lambda *p: (root.joinpath(*p)).read_text(encoding="utf-8")
 
 src = read("app.src.html")
-libs = {"/*__CHORDS__*/": read("lib", "chords.js"), "/*__PDF__*/": read("lib", "pdf.js"), "/*__DIAGRAMS__*/": read("lib", "diagrams.js"), "/*__TUNER__*/": read("lib", "tuner.js"), "/*__TAB__*/": read("lib", "tab.js"), "/*__METRO__*/": read("lib", "metro.js"), "/*__SETS__*/": read("lib", "sets.js")}
+libs = {"/*__CHORDS__*/": read("lib", "chords.js"), "/*__PDF__*/": read("lib", "pdf.js"), "/*__DIAGRAMS__*/": read("lib", "diagrams.js"), "/*__TUNER__*/": read("lib", "tuner.js"), "/*__TAB__*/": read("lib", "tab.js"), "/*__METRO__*/": read("lib", "metro.js"), "/*__SETS__*/": read("lib", "sets.js"), "/*__UPKEEP__*/": read("lib", "upkeep.js")}
 for name, code in libs.items():
     assert "</script" not in code.lower(), name + " contiene </script"
 
@@ -26,8 +26,17 @@ support = json.loads(read("support.json")).get("links", [])
 assert all(str(l.get("url", "")).startswith("https://") for l in support), "support.json: solo enlaces https"
 
 
+import os
+pkg = json.loads(read("package.json"))
+APP_VERSION = re.sub(r"^v", "", os.environ.get("APP_VERSION", "").strip()) or pkg["version"]
+assert re.fullmatch(r"\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?", APP_VERSION), "APP_VERSION invalida: " + APP_VERSION
+project = json.loads(read("project.json"))
+REPO = project.get("repo", "").strip()
+assert REPO == "" or re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", REPO), "project.json: repo debe ser usuario/repositorio"
+
+
 def assemble(extra=""):
-    out = src.replace("/*__EXTRA_EXAMPLES__*/", extra).replace("/*__SUPPORT__*/", json.dumps(support, ensure_ascii=False)[1:-1].replace("<", "\\u003c"))
+    out = src.replace("/*__APP_VERSION__*/", APP_VERSION).replace("/*__REPO__*/", REPO).replace("/*__EXTRA_EXAMPLES__*/", extra).replace("/*__SUPPORT__*/", json.dumps(support, ensure_ascii=False)[1:-1].replace("<", "\\u003c"))
     for k, v in libs.items():
         out = out.replace(k, v)
     return out

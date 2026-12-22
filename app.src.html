@@ -265,6 +265,7 @@
   .mas-list { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .mas-list .row { min-height: 56px; }
   .mas-p { color: var(--muted); font-size: 14px; margin: 8px 2px 0; }
+  .mas-list-pad { margin: 10px 2px 0; }
 
   /* Tablaturas */
   .tabblk { margin: 6px 0 12px; }
@@ -454,6 +455,9 @@
 </script>
 <script>
 /*__SETS__*/
+</script>
+<script>
+/*__UPKEEP__*/
 </script>
 <script>
 (function () {
@@ -858,6 +862,7 @@
   function exportBackup() {
     var songs = S.songs.map(function (s) { return { id: s.id, title: s.title, artist: s.artist, capo: s.capo | 0, body: s.body, updatedAt: s.updatedAt }; });
     var d = new Date();
+    S.prefs.lastBackup = Date.now(); S.prefs.backupSnooze = 0; savePrefs();
     saveFile('mi-atril-respaldo-' + d.toISOString().slice(0, 10) + '.json', JSON.stringify({ app: 'cancionero', version: 1, songs: songs, sets: S.sets }, null, 1), 'application/json');
   }
   function importFile(file) {
@@ -965,6 +970,14 @@
           S.localRepo.all().forEach(function (s) { chain = chain.then(function () { return S.repo.save(s); }); });
           chain.then(function () { S.localRepo.clear(); toast('Canciones pasadas a tu cuenta'); render(); }, writeFail);
         } }, 'Pasarlas a mi cuenta')));
+    }
+    var due = S.loaded && window.Upkeep ? Upkeep.backupDue(Date.now(), S.prefs.lastBackup || 0, S.prefs.backupSnooze || 0, S.songs.length) : { due: false };
+    if (due.due) {
+      var bn = h('div', { class: 'note', id: 'backup-note', role: 'status' },
+        h('span', null, due.never ? 'Todavía no hiciste un respaldo. Si borrás los datos del navegador o desinstalás la app, las canciones se pierden.' : 'Hace ' + due.days + ' días que no hacés un respaldo.'),
+        h('button', { class: 'btn', type: 'button', id: 'backup-now', onclick: function () { exportBackup(); bn.remove(); } }, 'Exportar ahora'),
+        h('button', { class: 'btn', type: 'button', id: 'backup-later', onclick: function () { S.prefs.backupSnooze = Date.now() + 7 * Upkeep.DAY; savePrefs(); bn.remove(); } }, 'Más tarde'));
+      box.appendChild(bn);
     }
     var search = h('input', { class: 'search', type: 'search', id: 'q', placeholder: 'Buscar por título o artista', 'aria-label': 'Buscar canciones', value: S.q });
     box.appendChild(search);
@@ -2251,6 +2264,7 @@
     } catch (e) { /* en la web el historial del navegador alcanza */ }
   })();
   var SUPPORT = [/*__SUPPORT__*/];
+  var APP_VERSION = '/*__APP_VERSION__*/', APP_REPO = '/*__REPO__*/';
   function supportLinks() {
     return SUPPORT.filter(function (l) { return l && typeof l.label === 'string' && l.label.trim() && /^https:\/\/[^\s]+$/i.test(String(l.url || '')); }).slice(0, 6);
   }
@@ -2267,6 +2281,19 @@
     box.appendChild(h('p', { class: 'mas-p' }, 'Los pagos se hacen en el sitio de cada plataforma, fuera de la app. Mi Atril no recibe ni guarda datos de pago. Otra forma de ayudar es avisar de errores o compartir la app.'));
     return box;
   }
+  // Consulta la ultima release publicada en GitHub. Solo ocurre cuando la persona toca el boton.
+  function checkUpdate() {
+    return fetch('https://api.github.com/repos/' + APP_REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) {
+        var url = String(j.html_url || '');
+        if (url.indexOf('https://github.com/') !== 0) url = 'https://github.com/' + APP_REPO + '/releases';
+        return { newer: Upkeep.isNewer(j.tag_name, APP_VERSION), tag: String(j.tag_name || ''), url: url };
+      }, function () { return { error: true }; })
+      .catch(function () { return { error: true }; });
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
   function viewMas() {
     $('#dock').hidden = true;
     setTop([h('div', { class: 'brand' }, 'Más'), themeBtn()]);
@@ -2301,6 +2328,22 @@
     box.appendChild(h('h2', null, 'Acerca de Mi Atril'));
     box.appendChild(h('p', { class: 'mas-p' }, 'Mi Atril es software libre (GPL-3.0). No tiene anuncios ni rastreadores, y no hay cuentas obligatorias. Tus canciones quedan en este dispositivo; si usás IA, solo viaja lo que mandás a analizar.'));
     box.appendChild(h('p', { class: 'mas-p' }, 'Las canciones de ejemplo son tradicionales. Cada persona carga las suyas.'));
+    box.appendChild(h('p', { class: 'mas-p', id: 'app-version' }, 'Versión ' + APP_VERSION));
+    if (APP_REPO && window.Upkeep) {
+      var upMsg = h('p', { class: 'mas-p', id: 'up-msg', role: 'status' }, '');
+      var upBtn = h('button', { class: 'btn', type: 'button', id: 'up-check', onclick: function () {
+        upBtn.disabled = true; upMsg.textContent = 'Buscando…';
+        checkUpdate().then(function (r) {
+          upBtn.disabled = false;
+          upMsg.textContent = '';
+          if (r.error) upMsg.textContent = 'No se pudo comprobar ahora. Revisá tu conexión e intentá de nuevo.';
+          else if (r.newer) { upMsg.appendChild(document.createTextNode('Hay una versión nueva: ' + r.tag + '. ')); upMsg.appendChild(h('a', { href: r.url, target: '_blank', rel: 'noopener' }, 'Ver y descargar')); }
+          else upMsg.textContent = 'Tenés la última versión.';
+        });
+      } }, 'Buscar actualizaciones');
+      box.appendChild(h('div', { class: 'mas-list-pad' }, upBtn));
+      box.appendChild(upMsg);
+    }
     return box;
   }
 
