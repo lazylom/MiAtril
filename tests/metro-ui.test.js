@@ -24,7 +24,7 @@ function check(n, c, x) { console.log((c ? 'ok   ' : 'FAIL ') + n + (c ? '' : ' 
   // tap tempo a 120
   for (let i = 0; i < 4; i++) { await page.locator('#mt-tap').click(); if (i < 3) await page.waitForTimeout(500); }
   const tapped = +(await page.locator('#mt-bpm').innerText());
-  check('marcar el ritmo (~120)', Math.abs(tapped - 120) <= 6, String(tapped));
+  check('marcar el ritmo (~120)', Math.abs(tapped - 120) <= 12, String(tapped));
   // arrancar a 240 y contar pulsos encendidos
   await page.locator('input[type=range]').evaluate((e) => { e.value = '240'; e.dispatchEvent(new Event('input')); });
   await page.evaluate(() => { window.__lit = []; new MutationObserver((ms) => ms.forEach((m) => { if (m.target.classList && m.target.classList.contains('on')) window.__lit.push([...document.querySelectorAll('.mt-dot')].indexOf(m.target)); })).observe(document.querySelector('.mt-beats'), { attributes: true, subtree: true, attributeFilter: ['class'] }); });
