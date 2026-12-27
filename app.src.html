@@ -183,6 +183,8 @@
   html[data-zen] #top, html[data-zen] #dock, html[data-zen] #tabs, html[data-zen] .meta, html[data-zen] .note, html[data-zen] .stripwrap, html[data-zen] .setbar { display: none !important; }
   html[data-zen] main { padding-block: calc(14px + env(safe-area-inset-top, 0px)) 40px; }
   .zenbtn { position: fixed; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); z-index: 40; width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); opacity: .55; display: grid; place-items: center; padding: 0; }
+  .zenbtn.zenplay { top: calc(60px + env(safe-area-inset-top, 0px)); }
+  .zenbtn[hidden] { display: none; }
   .zenbtn:hover, .zenbtn:focus-visible { opacity: 1; }
   .zenbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   /* doble columna: solo en pantallas anchas */
@@ -266,6 +268,17 @@
   .mas-list .row { min-height: 56px; }
   .mas-p { color: var(--muted); font-size: 14px; margin: 8px 2px 0; }
   .mas-list-pad { margin: 10px 2px 0; }
+  .wiz-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 4px 0 16px; flex-wrap: wrap; }
+  .wiz-steps li { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .wiz-steps li span { width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); font-size: 12px; }
+  .wiz-steps li.on { color: var(--fg); } .wiz-steps li.on span { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .wiz-steps li.done span { background: var(--accent-soft); }
+  .wiz-steps li b { font-weight: 600; }
+  @media (max-width: 420px) { .wiz-steps li:not(.on) b { display: none; } }
+  .wiz-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 12px; }
+  @media (min-width: 720px) { .wiz-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  #w-mine { min-height: 110px; opacity: .85; }
+
 
   /* Tablaturas */
   .tabblk { margin: 6px 0 12px; }
@@ -458,6 +471,9 @@
 </script>
 <script>
 /*__UPKEEP__*/
+</script>
+<script>
+/*__MERGE__*/
 </script>
 <script>
 (function () {
@@ -715,7 +731,7 @@
   function viewOpts() { return { transpose: S.view.t, capo: S.view.capo, notation: S.prefs.notation, acc: S.prefs.acc }; }
 
   /* ---------- rutas ---------- */
-  function routeKey(r) { return ['lista', 'afinador', 'mas', 'nueva', 'foto', 'ia', 'apoyar', 'metronomo', 'repertorios'].indexOf(r.name) >= 0 ? r.name : r.name + '-' + r.id; }
+  function routeKey(r) { return ['lista', 'afinador', 'mas', 'nueva', 'foto', 'ia', 'apoyar', 'metronomo', 'repertorios', 'asistente'].indexOf(r.name) >= 0 ? r.name : r.name + '-' + r.id; }
   function parseHash() {
     var x = (location.hash || '').replace(/^#/, '');
     if (x === 'nueva') return { name: 'nueva' };
@@ -726,12 +742,13 @@
     if (x === 'mas') return { name: 'mas' };
     if (x === 'apoyar') return { name: 'apoyar' };
     if (x === 'repertorios') return { name: 'repertorios' };
+    if (x === 'asistente') return { name: 'asistente' };
     var m = /^(leer|editar|repertorio)-([A-Za-z0-9_-]+)$/.exec(x);
     return m ? { name: m[1], id: m[2] } : { name: 'lista' };
   }
   /* Transicion entre vistas con la View Transitions API (mismo documento). Sin soporte o con
      "reducir movimiento" se actualiza al instante. Se nombran solo unos pocos elementos. */
-  var NAV_DEPTH = { lista: 0, afinador: 0, metronomo: 0, mas: 0, leer: 1, nueva: 1, foto: 1, ia: 1, apoyar: 1, repertorios: 1, repertorio: 2, editar: 2 };
+  var NAV_DEPTH = { lista: 0, afinador: 0, metronomo: 0, mas: 0, leer: 1, nueva: 1, foto: 1, ia: 1, apoyar: 1, asistente: 1, repertorios: 1, repertorio: 2, editar: 2 };
   function transition(update, dir, names, done) {
     names = (names || []).filter(function (n) { return n && n.el; });
     function finish() {
@@ -916,17 +933,18 @@
     }
     AS.raf = requestAnimationFrame(tick);
   }
-  function startScroll() { AS.on = true; S.speedShown = true; S.spdEnter = true; AS.last = 0; AS.acc = 0; requestWake(); AS.raf = requestAnimationFrame(tick); renderDock(); }
+  function startScroll() { AS.on = true; S.speedShown = true; S.spdEnter = true; AS.last = 0; AS.acc = 0; requestWake(); AS.raf = requestAnimationFrame(tick); renderDock(); syncZenPlay(); }
   function stopScroll() {
     if (!AS.on) return;
-    AS.on = false; cancelAnimationFrame(AS.raf); releaseWake(); renderDock();
+    AS.on = false; cancelAnimationFrame(AS.raf); releaseWake(); renderDock(); syncZenPlay();
   }
   // Tocar la lectura pausa el autoscroll; tocar los controles, el encabezado o la hoja de acordes, no.
   ['touchstart', 'wheel', 'keydown'].forEach(function (ev) {
     window.addEventListener(ev, function (e) {
       if (!AS.on) return;
       var t = e.target;
-      if (t && t.closest && t.closest('#dock, #top, #sheet')) return;
+      if (t && t.closest && t.closest('#dock, #top, #sheet, .zenbtn')) return;
+      if (ZEN.keepGoing && Date.now() - ZEN.keepGoing < 400) return; // el doble toque que acaba de iniciar el autoscroll
       stopScroll();
     }, { passive: true });
   });
@@ -960,6 +978,7 @@
     box.appendChild(h('div', { class: 'actions' },
       h('button', { class: 'btn primary', type: 'button', onclick: function () { S.draft = null; go({ name: 'nueva' }); } }, icon('plus'), 'Nueva canción'),
       h('button', { class: 'btn', type: 'button', onclick: pickFile }, icon('file'), 'Abrir archivo'),
+      h('button', { class: 'btn', type: 'button', id: 'open-wiz', onclick: function () { go({ name: 'asistente' }); } }, icon('grid'), 'Completar con acordes'),
       (AI && AIlim && AIlim.images) ? h('button', { class: 'btn', type: 'button', onclick: function () { go({ name: 'foto' }); } }, icon('camera'), 'Desde foto') : null,
       window.CancioneroAI ? h('button', { class: 'btn', type: 'button', onclick: function () { go({ name: 'ia' }); } }, icon('sliders'), AI ? 'Ajustes de IA' : 'Activar IA') : null));
     if (S.repo && S.repo.kind === 'cuenta' && S.localRepo && S.localRepo.all().length) {
@@ -1074,7 +1093,7 @@
     renderLines(reader, v, S.prefs.chordMode);
     if (S.prefs.chordMode) reader.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-chord]');
-      if (t) openSheet(t.getAttribute('data-chord'));
+      if (t && !S.zen) openSheet(t.getAttribute('data-chord')); // en pantalla completa el doble toque es del autoscroll
     });
     var strip = S.prefs.chordMode ? renderStrip(v) : null;
     if (strip && S.prefs.diagPos !== 'end') box.appendChild(strip);
@@ -1337,7 +1356,18 @@
       cur.model = h('input', { class: 'inp', id: 'ai-model', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: P.model || 'nombre del modelo', value: cfg.model || P.model });
       cur.web = P.web ? h('input', { type: 'checkbox', id: 'ai-web', checked: cfg.web !== false }) : null;
       cur.vision = P.vision === null ? h('input', { type: 'checkbox', id: 'ai-vision', checked: cfg.vision !== false }) : null;
-      if (P.needsBase) form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-base' }, 'Dirección del servidor'), cur.base));
+      if (P.needsBase) {
+        var presets = [
+          { l: 'OpenRouter', b: 'https://openrouter.ai/api/v1', m: 'nvidia/nemotron-nano-9b-v2:free' },
+          { l: 'Ollama (local)', b: 'http://localhost:11434/v1', m: 'llama3.2' },
+          { l: 'LM Studio (local)', b: 'http://localhost:1234/v1', m: '' }
+        ];
+        form.appendChild(h('div', { class: 'field' }, h('span', { class: 'seg-label', id: 'ai-pre-l' }, 'Servidores comunes'),
+          h('div', { class: 'actions', role: 'group', 'aria-labelledby': 'ai-pre-l' }, presets.map(function (x) {
+            return h('button', { class: 'btn', type: 'button', 'data-preset': x.l, onclick: function () { cur.base.value = x.b; if (x.m && !cur.model.value.trim()) cur.model.value = x.m; msg.textContent = 'Dirección cargada. El nombre del modelo es solo una sugerencia: cambiá el que tengas instalado o disponible.'; } }, x.l);
+          }))));
+        form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-base' }, 'Dirección del servidor'), cur.base));
+      }
       form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-key' }, P.needsBase ? 'API key (si el servidor la pide)' : 'API key de ' + P.short), cur.key));
       form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-model' }, 'Modelo'), cur.model));
       if (cur.vision) form.appendChild(h('div', { class: 'field' }, h('label', { for: 'ai-vision', style: 'display:flex;gap:10px;align-items:center' }, cur.vision, 'El modelo entiende imágenes (para importar desde foto)')));
@@ -2209,7 +2239,7 @@
   }
 
   /* ---------- pantalla completa de lectura ---------- */
-  var ZEN = { btn: null, lastTap: 0, wasOn: false, y: 0 };
+  var ZEN = { btn: null, play: null, lastTap: 0, wasOn: false, y: 0, keepGoing: 0 };
   function enterZen() {
     if (S.zen || S.route.name !== 'leer') return;
     S.zen = true; S.menuOpen = false;
@@ -2217,11 +2247,13 @@
     if (!ZEN.btn) {
       ZEN.btn = h('button', { class: 'zenbtn', type: 'button', 'aria-label': 'Salir de pantalla completa', onclick: function () { exitZen(); } }, icon('shrink'));
       document.body.appendChild(ZEN.btn);
+      ZEN.play = h('button', { class: 'zenbtn zenplay', type: 'button', onclick: zenToggle });
+      document.body.appendChild(ZEN.play);
     }
-    ZEN.btn.hidden = false;
+    ZEN.btn.hidden = false; ZEN.play.hidden = false; syncZenPlay();
     document.documentElement.style.setProperty('--dock-h', '0px');
     try { var el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) { var pr = el.requestFullscreen(); if (pr && pr.catch) pr.catch(function () { /* sin pantalla completa del sistema */ }); } } catch (e) { /* opcional */ }
-    toast('Tocá dos veces el texto para iniciar o pausar el autoscroll');
+    toast('Usá el botón de abajo o tocá dos veces el texto para iniciar o pausar el autoscroll');
     renderDock(); fit();
     try { ZEN.btn.focus({ preventScroll: true }); } catch (e) { /* nada */ }
   }
@@ -2230,22 +2262,33 @@
     S.zen = false;
     document.documentElement.removeAttribute('data-zen');
     if (ZEN.btn) ZEN.btn.hidden = true;
+    if (ZEN.play) ZEN.play.hidden = true;
     try { if (document.fullscreenElement && document.exitFullscreen) { var pr = document.exitFullscreen(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) { /* opcional */ }
     if (!silent) { renderDock(); fit(); }
   }
   document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && S.zen) exitZen(); });
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.zen) exitZen(); });
-  // doble toque en el texto: iniciar o pausar el autoscroll (solo en pantalla completa)
+  // doble toque en el texto: iniciar o pausar el autoscroll (solo en pantalla completa).
+  // El primer toque ya pausa un autoscroll en marcha (como fuera de pantalla completa); el segundo lo deja pausado.
+  // Si estaba pausado, el segundo toque lo inicia.
   document.addEventListener('touchstart', function (e) {
     if (!S.zen || e.touches.length !== 1) return;
+    if (e.target && e.target.closest && e.target.closest('.zenbtn')) return;
     var now = Date.now();
     if (now - ZEN.lastTap > 320) { ZEN.wasOn = AS.on; ZEN.lastTap = now; return; }
     ZEN.lastTap = 0;
-    if (ZEN.wasOn) stopScroll(); else startScroll();
+    if (!ZEN.wasOn) { ZEN.keepGoing = now; startScroll(); }
   }, { passive: true, capture: true });
+  function zenToggle() { if (AS.on) stopScroll(); else startScroll(); }
+  function syncZenPlay() {
+    if (!ZEN.play) return;
+    ZEN.play.setAttribute('aria-label', AS.on ? 'Pausar autoscroll' : 'Iniciar autoscroll');
+    ZEN.play.setAttribute('aria-pressed', String(AS.on));
+    ZEN.play.textContent = ''; ZEN.play.appendChild(icon(AS.on ? 'pause' : 'play'));
+  }
 
   /* ---------- boton Atras ---------- */
-  var BACK_UP = { leer: 'lista', nueva: 'lista', foto: 'lista', editar: 'leer', ia: 'mas', apoyar: 'mas', repertorios: 'mas', repertorio: 'repertorios', afinador: 'lista', metronomo: 'lista', mas: 'lista' };
+  var BACK_UP = { leer: 'lista', nueva: 'lista', foto: 'lista', editar: 'leer', ia: 'mas', apoyar: 'mas', asistente: 'lista', repertorios: 'mas', repertorio: 'repertorios', afinador: 'lista', metronomo: 'lista', mas: 'lista' };
   function backStep() { // true si lo manejo la app; false si ya estamos en la biblioteca
     if (S.zen) { exitZen(); return true; }
     var sh = $('#sheet'); if (sh && !sh.hidden) { closeSheet(); return true; }
@@ -2279,6 +2322,180 @@
       return h('a', { class: 'row', href: l.url, target: '_blank', rel: 'noopener noreferrer' }, h('span', { class: 't' }, h('b', null, l.label), h('span', null, l.url.replace(/^https:\/\//, '').split('/')[0])), icon('heart'));
     })));
     box.appendChild(h('p', { class: 'mas-p' }, 'Los pagos se hacen en el sitio de cada plataforma, fuera de la app. Mi Atril no recibe ni guarda datos de pago. Otra forma de ayudar es avisar de errores o compartir la app.'));
+    return box;
+  }
+
+  /* ---------- asistente: letra -> cancion -> acordes ---------- */
+  function identifyPrompt(lyrics, web) {
+    return [
+      'Tengo un fragmento de letra de una canción. Identificá título y artista.',
+      web ? 'Podés buscar en la web para confirmarlo.' : 'No hay búsqueda web: usá solo lo que sepas y, si no la reconocés con seguridad, decilo.',
+      'No inventes: si no estás razonablemente seguro, devolvé identified false con title y artist vacíos.',
+      'Respondé solo con un objeto JSON, sin texto alrededor: {"identified": boolean, "title": string, "artist": string, "confidence": "alta"|"media"|"baja"}.',
+      '', 'LETRA:', '---', lyrics, '---'
+    ].join('\n');
+  }
+  function mergePrompt(lyrics, source) {
+    return [
+      'Te paso MI LETRA y el texto de una FUENTE con los acordes de la canción (pegado de una página). Tu tarea:',
+      '1) Poné sobre MI LETRA los acordes de la FUENTE, en el mismo lugar de la frase (sobre la misma palabra o sílaba equivalente). Mi letra puede tener palabras distintas a la de la fuente: ubicá cada acorde en la palabra que cae en el mismo momento de la melodía.',
+      '2) Usá EXACTAMENTE mis palabras, sin cambiar, agregar ni quitar ninguna.',
+      '3) Usá solo acordes que estén en la FUENTE. No inventes ni corrijas acordes. Si algo no se puede ubicar, dejá esa línea sin acordes y avisalo en warnings.',
+      '4) Formato de salida: acordes entre corchetes pegados a la sílaba, por ejemplo [La]Quiero [Mi]cantar. Conservá las secciones de la fuente como {comment: Estribillo} y las líneas solo de acordes como [La] [Mi].',
+      'Respondé solo con un objeto JSON, sin texto alrededor: {"text": string, "warnings": string[]}.',
+      '', 'MI LETRA:', '---', lyrics, '---', '', 'FUENTE:', '---', source, '---'
+    ].join('\n');
+  }
+  function newWiz() { return { step: 1, lyrics: '', title: '', artist: '', source: '', result: '', auto: '', warnings: [], stats: null, incoming: null, incomingUrl: '' }; }
+  // Texto recibido desde otra app (Compartir) o por la direccion de la PWA. Nunca se descarga nada: si llega un enlace, se abre aparte.
+  function receiveShare(text, url) {
+    text = String(text || '').trim(); url = String(url || '').trim();
+    if (!text && !url) return false;
+    var W = S.wiz = S.wiz || newWiz();
+    var found = (text + ' ' + url).match(/https?:\/\/[^\s<>"']+/);
+    var rest = text.replace(/https?:\/\/[^\s<>"']+/g, '').trim();
+    if (found && rest.length < 60) { W.incomingUrl = /^https:\/\//i.test(found[0]) ? found[0] : ''; W.incoming = null; W.step = 3; }
+    else { W.incoming = text.slice(0, 60000); W.incomingUrl = ''; }
+    if (S.route.name === 'asistente') render(); else go({ name: 'asistente' });
+    return true;
+  }
+  window.__miatrilShare = function (t, u) { return receiveShare(t, u); };
+  var nativeShare = null;
+  function checkNativeShare() { // APK: el texto compartido lo guarda un plugin nativo; si no existe, take() falla y no pasa nada
+    try {
+      var C = window.Capacitor;
+      if (!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform() && typeof C.registerPlugin === 'function')) return;
+      nativeShare = nativeShare || C.registerPlugin('MiAtrilShare');
+      nativeShare.take().then(function (r) { if (r && r.text) receiveShare(r.text, ''); }, function () { /* sin plugin */ });
+    } catch (e) { /* sin puente nativo */ }
+  }
+  window.__miatrilCheckShare = checkNativeShare;
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkNativeShare(); });
+  function viewAsistente() {
+    $('#dock').hidden = true;
+    setTop([h('button', { class: 'ibtn', type: 'button', 'aria-label': 'Volver a la biblioteca', onclick: function () { go({ name: 'lista' }); } }, icon('back')), h('div', { class: 'ttl' }, 'Completar con acordes')]);
+    var W = S.wiz = S.wiz || newWiz();
+    var box = h('div', { class: 'wiz' });
+    var STEPS = ['Tu letra', 'Buscar acordes', 'Pegar acordes', 'Revisar'];
+    function go_(n) { W.step = n; paint(); window.scrollTo(0, 0); }
+    function head() {
+      return h('ol', { class: 'wiz-steps', 'aria-label': 'Pasos' }, STEPS.map(function (t, i) {
+        return h('li', { class: i + 1 === W.step ? 'on' : (i + 1 < W.step ? 'done' : ''), 'aria-current': i + 1 === W.step ? 'step' : null }, h('span', null, String(i + 1)), h('b', null, t));
+      }));
+    }
+    var host = h('div');
+    box.appendChild(host);
+    function paint() {
+      host.textContent = '';
+      host.appendChild(head());
+      if (W.incomingUrl) {
+        host.appendChild(h('div', { class: 'note', id: 'wiz-url' }, h('span', null, 'Recibiste un enlace. Mi Atril no descarga páginas: abrilo, copiá el texto con los acordes y pegalo en el paso 3.'),
+          h('a', { class: 'btn', href: W.incomingUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir el enlace'),
+          h('button', { class: 'btn', type: 'button', onclick: function () { W.incomingUrl = ''; paint(); } }, 'Descartar')));
+      }
+      if (W.incoming) {
+        host.appendChild(h('div', { class: 'note', id: 'wiz-incoming' }, h('span', null, 'Recibiste un texto desde otra app (' + W.incoming.length + ' caracteres). ¿Qué es?'),
+          h('button', { class: 'btn', type: 'button', id: 'wiz-in-lyrics', onclick: function () { W.lyrics = W.incoming; W.incoming = null; go_(1); } }, 'Es mi letra'),
+          h('button', { class: 'btn', type: 'button', id: 'wiz-in-src', onclick: function () { W.source = W.incoming; W.incoming = null; go_(W.lyrics.trim() ? 3 : 1); } }, 'Son los acordes'),
+          h('button', { class: 'btn', type: 'button', onclick: function () { W.incoming = null; paint(); } }, 'Descartar')));
+      }
+      [step1, step2, step3, step4][W.step - 1](host);
+    }
+    function step1(el) {
+      var ly = h('textarea', { class: 'inp', id: 'w-lyrics', spellcheck: 'false', placeholder: 'Pegá o escribí la letra, tal como la vas a cantar.' });
+      ly.value = W.lyrics;
+      var ti = h('input', { class: 'inp', id: 'w-title', placeholder: 'Título', value: W.title, 'aria-label': 'Título' });
+      var ar = h('input', { class: 'inp', id: 'w-artist', placeholder: 'Artista', value: W.artist, 'aria-label': 'Artista' });
+      var msg = h('p', { class: 'sub', id: 'w-msg', role: 'status', 'aria-live': 'polite' });
+      function save() { W.lyrics = ly.value; W.title = ti.value.trim(); W.artist = ar.value.trim(); }
+      el.appendChild(h('p', { class: 'sub' }, 'Pegá la letra y decime qué canción es. Si ya lo sabés, escribí el título y el artista; si no, la IA puede intentar reconocerla.'));
+      el.appendChild(h('div', { class: 'field' }, h('label', { for: 'w-lyrics' }, 'Letra'), ly));
+      el.appendChild(h('div', { class: 'field' }, h('label', { for: 'w-title' }, 'Título'), ti));
+      el.appendChild(h('div', { class: 'field' }, h('label', { for: 'w-artist' }, 'Artista'), ar));
+      el.appendChild(msg);
+      var idBtn = AI ? h('button', { class: 'btn', type: 'button', id: 'w-identify', onclick: function () {
+        save();
+        if (W.lyrics.trim().length < 15) { msg.textContent = 'Pegá primero un poco más de letra.'; return; }
+        idBtn.disabled = true; msg.textContent = 'Reconociendo la canción…';
+        var opts = {}; if (AIlim && AIlim.webSearch) opts.webSearch = true;
+        AI.json(identifyPrompt(W.lyrics.slice(0, 4000), !!opts.webSearch), opts).then(function (r) {
+          if (r && r.identified && r.title) {
+            ti.value = String(r.title).slice(0, 120); ar.value = String(r.artist || '').slice(0, 120); save();
+            msg.textContent = 'Parece ser «' + ti.value + '»' + (ar.value ? ' de ' + ar.value : '') + (r.confidence ? ' (confianza ' + r.confidence + ')' : '') + '. Corregilo si no es.';
+          } else msg.textContent = 'No la pude reconocer con seguridad. Escribí el título y el artista a mano.';
+        }).catch(function (e) { msg.textContent = aiErrorCopy(e); }).then(function () { idBtn.disabled = false; });
+      } }, 'Reconocer con IA') : null;
+      el.appendChild(h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', type: 'button', id: 'w-next1', onclick: function () { save(); if (!W.lyrics.trim()) { msg.textContent = 'Falta la letra.'; return; } go_(2); } }, 'Siguiente'),
+        idBtn));
+      if (!AI) el.appendChild(h('p', { class: 'mas-p' }, 'Sin IA conectada no puedo reconocer la canción, pero el asistente funciona igual: escribí el título y el artista.'));
+    }
+    function step2(el) {
+      var q = [W.title, W.artist].filter(Boolean).join(' ');
+      el.appendChild(h('p', { class: 'sub' }, 'Ahora buscá los acordes de «' + (W.title || 'tu canción') + '» en la página que prefieras. Cuando encuentres una, copiá todo el texto con los acordes y volvé acá.'));
+      var qi = h('input', { class: 'inp', id: 'w-query', value: q ? q + ' acordes' : '', 'aria-label': 'Texto a buscar' });
+      el.appendChild(h('div', { class: 'field' }, h('label', { for: 'w-query' }, 'Qué buscar'), qi));
+      function openSearch(extra) { var t = qi.value.trim(); if (!t) return; window.open('https://duckduckgo.com/?q=' + encodeURIComponent(t + (extra || '')), '_blank', 'noopener,noreferrer'); }
+      el.appendChild(h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', type: 'button', id: 'w-search', onclick: function () { openSearch(''); } }, 'Buscar en el navegador'),
+        h('button', { class: 'btn', type: 'button', id: 'w-search-tab', onclick: function () { openSearch(' tablatura'); } }, 'Buscar tablatura')));
+      el.appendChild(h('p', { class: 'mas-p' }, 'La búsqueda se abre en otra pestaña, con DuckDuckGo. Mi Atril no descarga páginas por su cuenta: copiás vos el texto de la que elijas, así los acordes vienen de una fuente real y no de la memoria de una IA.'));
+      el.appendChild(h('div', { class: 'actions' },
+        h('button', { class: 'btn', type: 'button', onclick: function () { go_(1); } }, 'Atrás'),
+        h('button', { class: 'btn primary', type: 'button', id: 'w-next2', onclick: function () { go_(3); } }, 'Ya copié los acordes')));
+    }
+    function step3(el) {
+      var src = h('textarea', { class: 'inp', id: 'w-source', spellcheck: 'false', placeholder: 'Pegá acá el texto de la página: los acordes sobre la letra, o en formato ChordPro.' });
+      src.value = W.source;
+      var msg = h('p', { class: 'sub', id: 'w-msg3', role: 'status', 'aria-live': 'polite' });
+      el.appendChild(h('p', { class: 'sub' }, 'Pegá el texto con los acordes. Los acordes se reubican sobre tu letra; no se cambia ninguna de tus palabras.'));
+      el.appendChild(h('div', { class: 'field' }, h('label', { for: 'w-source' }, 'Texto de la página'), src));
+      el.appendChild(msg);
+      el.appendChild(h('div', { class: 'actions' },
+        h('button', { class: 'btn', type: 'button', onclick: function () { W.source = src.value; go_(2); } }, 'Atrás'),
+        h('button', { class: 'btn primary', type: 'button', id: 'w-merge', onclick: function () {
+          W.source = src.value;
+          if (!W.source.trim()) { msg.textContent = 'Pegá el texto con los acordes.'; return; }
+          var r;
+          try { r = Merge.merge(W.lyrics, W.source); } catch (e) { r = { text: '', warnings: ['No pude leer ese texto.'], stats: null }; }
+          if (!r.text) { msg.textContent = (r.warnings && r.warnings[0]) || 'No pude combinar esos textos.'; return; }
+          W.result = W.auto = r.text; W.warnings = r.warnings; W.stats = r.stats; W.ai = false; go_(4);
+        } }, 'Combinar')));
+    }
+    function step4(el) {
+      var out = h('textarea', { class: 'inp', id: 'w-result', spellcheck: 'false', 'aria-label': 'Resultado' });
+      out.value = W.result;
+      out.addEventListener('input', function () { W.result = out.value; });
+      var st = W.stats;
+      el.appendChild(h('p', { class: 'sub', id: 'w-summary' }, st ? 'Se pusieron acordes en ' + st.matched + ' de ' + st.lines + ' líneas' + (st.mode === 'posicion' ? ' (por posición)' : '') + '. Es una propuesta: comprobala de oído y corregí lo que haga falta.' : 'Revisá el resultado.'));
+      if (W.warnings && W.warnings.length) el.appendChild(h('ul', { class: 'aiwarn', id: 'w-warns' }, W.warnings.map(function (w) { return h('li', null, w); })));
+      var cols = h('div', { class: 'wiz-cols' },
+        h('div', { class: 'field' }, h('label', { for: 'w-mine' }, 'Tu letra'), h('textarea', { class: 'inp', id: 'w-mine', readonly: 'readonly', tabindex: '-1' }, W.lyrics)),
+        h('div', { class: 'field' }, h('label', { for: 'w-result' }, 'Con acordes (se puede editar)'), out));
+      cols.querySelector('#w-mine').value = W.lyrics;
+      el.appendChild(cols);
+      var aiMsg = h('p', { class: 'sub', id: 'w-aimsg', role: 'status', 'aria-live': 'polite' });
+      var aiBtn = AI ? h('button', { class: 'btn', type: 'button', id: 'w-ai', onclick: function () {
+        aiBtn.disabled = true; aiMsg.textContent = 'La IA está reubicando los acordes…';
+        AI.json(mergePrompt(W.lyrics.slice(0, 8000), W.source.slice(0, 12000)), {}).then(function (r) {
+          var t = r && typeof r.text === 'string' ? r.text.replace(/\r\n?/g, '\n').replace(/\s+$/, '') : '';
+          if (!t.trim()) { aiMsg.textContent = 'La IA no devolvió un resultado. Dejé la versión automática.'; return; }
+          W.result = t; W.ai = true; W.warnings = (r.warnings || []).map(String).slice(0, 6).concat(['Este resultado lo ordenó la IA: revisá que no haya cambiado palabras.']);
+          paint();
+        }).catch(function (e) { aiMsg.textContent = aiErrorCopy(e); }).then(function () { aiBtn.disabled = false; });
+      } }, W.ai ? 'Pedirle otra vez a la IA' : 'Mejorar con IA') : null;
+      var undoBtn = W.ai ? h('button', { class: 'btn', type: 'button', id: 'w-undo', onclick: function () { W.result = W.auto; W.ai = false; W.warnings = []; paint(); } }, 'Volver a la versión automática') : null;
+      el.appendChild(h('div', { class: 'actions' }, aiBtn, undoBtn));
+      el.appendChild(aiMsg);
+      el.appendChild(h('div', { class: 'actions' },
+        h('button', { class: 'btn', type: 'button', onclick: function () { go_(3); } }, 'Atrás'),
+        h('button', { class: 'btn primary', type: 'button', id: 'w-use', onclick: function () {
+          var title = W.title, artist = W.artist, body = W.result.replace(/\s+$/, '');
+          S.draft = { title: title.slice(0, 120), artist: artist.slice(0, 120), capo: 0, body: body };
+          S.wiz = null; go({ name: 'nueva' });
+        } }, 'Usar en una canción nueva')));
+    }
+    paint();
     return box;
   }
   // Consulta la ultima release publicada en GitHub. Solo ocurre cuando la persona toca el boton.
@@ -2361,7 +2578,7 @@
     S.rendering = true;
     var main = $('#main');
     var n = S.route.name;
-    var node = n === 'afinador' ? viewAfinador() : n === 'metronomo' ? viewMetronomo() : n === 'mas' ? viewMas() : n === 'leer' ? viewLeer() : n === 'editar' ? viewEditar(false) : n === 'nueva' ? viewEditar(true) : n === 'foto' ? viewFoto() : n === 'ia' ? viewIA() : n === 'apoyar' ? viewApoyar() : n === 'repertorios' ? viewRepertorios() : n === 'repertorio' ? viewRepertorio() : viewLista();
+    var node = n === 'afinador' ? viewAfinador() : n === 'metronomo' ? viewMetronomo() : n === 'mas' ? viewMas() : n === 'leer' ? viewLeer() : n === 'editar' ? viewEditar(false) : n === 'nueva' ? viewEditar(true) : n === 'foto' ? viewFoto() : n === 'ia' ? viewIA() : n === 'apoyar' ? viewApoyar() : n === 'asistente' ? viewAsistente() : n === 'repertorios' ? viewRepertorios() : n === 'repertorio' ? viewRepertorio() : viewLista();
     if (routeKey(S.route) !== key) { S.rendering = false; S.entering = false; return; } // la vista redirigió a otra
     main.textContent = '';
     main.appendChild(node);
@@ -2381,7 +2598,18 @@
   applyTheme();
   S.route = parseHash();
   S.lastKey = '';
+  // Compartir hacia la PWA instalada: llega por la direccion (?share_text=...). Se limpia enseguida.
+  var shareArgs = null;
+  try {
+    var qs = new URLSearchParams(location.search);
+    if (qs.has('share_text') || qs.has('share_url') || qs.has('share_title')) {
+      shareArgs = [[qs.get('share_title'), qs.get('share_text')].filter(Boolean).join('\n'), qs.get('share_url') || ''];
+      history.replaceState(null, '', location.pathname + (location.hash || ''));
+    }
+  } catch (e) { /* sin URLSearchParams */ }
   pickBackend();
   render();
+  if (shareArgs) setTimeout(function () { receiveShare(shareArgs[0], shareArgs[1]); }, 0);
+  setTimeout(checkNativeShare, 300);
 })();
 </script>

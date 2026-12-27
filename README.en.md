@@ -36,6 +36,14 @@ Web version on GitHub Pages: `https://YOUR-USER.github.io/YOUR-REPO/` (replace w
 
 Songs are stored **only on your device**. Export a backup from time to time, since browsers can clear their storage.
 
+### Fill in chords (lyrics → song → chords)
+
+The app never downloads chord pages itself. Paste your lyrics, open a search in your browser from step 2, copy the text of a chord page you choose, paste it in step 3, and Mi Atril re-places the chords over **your** lyrics (even adapted ones) without changing your words or inventing chords. It works without AI; AI only helps recognise the song and refine the result. *Share → Mi Atril* sends text from other apps to the assistant (installed PWA and APK).
+
+### Local AI
+
+*AI settings → OpenAI-compatible* has one-tap presets for Ollama (`http://localhost:11434/v1`, set `OLLAMA_ORIGINS`) and LM Studio (`http://localhost:1234/v1`). Model names are suggestions only. Good for tidying text and moving chords, not for recalling songs or reading photos. Tested only with simulated responses.
+
 ## Optional AI (bring your own key)
 
 Off until you add an API key in *Ajustes de IA* (AI settings). Providers: Anthropic (Claude), OpenAI, Google Gemini, or any OpenAI-compatible server (OpenRouter, Groq, Ollama, LM Studio…). The key stays on your device and is sent only to the chosen provider along with the photo or lyrics you choose to process; usage is billed to your account there. Web search works with Anthropic, OpenAI and Gemini (it must be enabled on your account); compatible servers have none, so the app warns that chords come from the model's memory. Models that cannot read images hide the *Desde foto* button. Model names change often, so they are editable and there is a *Probar conexión* (test) button. Providers were tested only against mocked responses, not real accounts. Chord suggestions are **proposals to check by ear**; if no reliable chords are found, none are invented. Only use it with material you may copy for personal use.

@@ -20,7 +20,9 @@
 - **Tablaturas:** se leen y se escriben dentro de la canción (bloque `{start_of_tab}` … `{end_of_tab}`, o líneas ASCII pegadas, que se detectan solas). Hay un editor con grilla para guitarra, Drop D, bajo y ukelele, con técnicas (h, p, /, \\, b, ~). No se transponen y el PDF las parte en compases si son anchas. La foto con IA también las transcribe y hay un botón para pedirle a la IA una tablatura aproximada (es una propuesta que hay que comprobar). No hay reproducción con sonido ni búsqueda de tablaturas en internet.
 - **Afinador:** sección propia con guitarra (estándar, Drop D, medio tono y un tono abajo, DADGAD, Sol y Re abiertos), bajo, ukelele y cromático. La referencia de La4 se ajusta de 415 a 466 Hz, las notas pueden verse en Do Re Mi o C D E, y hay modo automático o de una cuerda, y nota de referencia. El audio se procesa en el dispositivo: no se guarda ni se envía.
 - **Modo acordes:** tocá un acorde de la canción y se abre su digitación para guitarra, con 3 a 6 variantes comunes (posición abierta, cejillas de las formas de Mi, La, Do, Sol y Re, versiones fáciles de 4 cuerdas y acordes de potencia). Elegís una con las miniaturas y la app la recuerda para la tira y el PDF. Todas las formas de la canción aparecen al inicio o al final, como prefieras.
-- **Autoscroll** con velocidad regulable, y la pantalla se mantiene encendida mientras lo usás.
+- **Autoscroll** con velocidad regulable, y la pantalla se mantiene encendida mientras lo usás. En pantalla completa hay un botón de pausa y reanudación debajo del de salir, y también se puede tocar dos veces el texto.
+- **Completar con acordes:** pegás tu letra, la app te ayuda a buscar los acordes de esa canción en el navegador, pegás el texto de la página que elijas y los acordes se reubican sobre **tu** letra, aunque tenga palabras distintas (por ejemplo una versión adaptada). Funciona sin IA; la IA solo ayuda a reconocer la canción y a mejorar el resultado.
+- **Compartir hacia Mi Atril:** desde el navegador u otra app, *Compartir → Mi Atril* manda el texto al asistente (en la web instalada como app y en el APK).
 - **Exportar a PDF** (con los diagramas de acordes) y copiar como texto. Respaldo de toda la biblioteca en un archivo JSON.
 - **Editor** con vista previa. Entiende acordes sobre la letra y también [ChordPro](https://www.chordpro.org/).
 - **Movimiento cuidado:** las pantallas se deslizan con suavidad (el título de la canción viaja de la lista al lector), la hoja de acordes se abre con resorte y se cierra arrastrándola hacia abajo, y los botones responden al toque. Solo se animan propiedades baratas (`transform` y `opacity`) y todo se apaga si el sistema pide *reducir movimiento*.
@@ -58,6 +60,19 @@ Cómo funciona y qué tener en cuenta:
 - Los nombres de modelo cambian seguido: se pueden editar y hay un botón *Probar conexión*. Las claves y el soporte de cada proveedor se probaron solo con respuestas simuladas, no con cuentas reales.
 - En claude.ai (el Artifact) la IA es siempre Claude, con tu cuenta, sin clave.
 - Usá la IA solo con material que tengas derecho a copiar para tu uso personal.
+
+### Completar con acordes (letra → canción → acordes)
+
+La app no descarga páginas de acordes por su cuenta: eso se hace en tu navegador y copiás vos el texto. Así los acordes salen de una fuente real y no de la memoria de un modelo.
+
+1. **Tu letra:** pegala y escribí título y artista, o (con IA) tocá *Reconocer con IA*.
+2. **Buscar acordes:** abre una búsqueda en DuckDuckGo en otra pestaña. Elegí una página y copiá el texto con los acordes.
+3. **Pegar acordes:** pegá ese texto (acordes sobre la letra, o ChordPro).
+4. **Revisar:** la app muestra tu letra y el resultado lado a lado. Si tu letra coincide con la de la fuente, cada acorde cae en la misma sílaba; si es distinta pero con las mismas líneas, se reparten por posición, y si hay diferencias lo avisa. Nunca cambia tus palabras ni inventa acordes. Podés editar el resultado y usarlo como canción nueva.
+
+### IA local (sin enviar nada a internet)
+
+En *Ajustes de IA → Compatible con OpenAI* hay botones con las direcciones de **Ollama** (`http://localhost:11434/v1`) y **LM Studio** (`http://localhost:1234/v1`). En Ollama hay que permitir el acceso desde la página con la variable `OLLAMA_ORIGINS` (por ejemplo `OLLAMA_ORIGINS=*`) y descargar un modelo; los nombres de modelo de los botones son solo sugerencias. Sirve para ordenar texto y reubicar acordes, no para recordar canciones ni leer fotos (eso exige un modelo con visión). Esta ruta se probó solo con respuestas simuladas; en el APK, un servidor de otra computadora por `http` puede estar bloqueado.
 
 ## Publicar tu propia copia
 

@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado `X.Y.Z`.
 
+## [1.2.0]
+### Agregado
+- **Completar con acordes**: asistente de 4 pasos (letra → canción → buscar → pegar acordes → revisar) que reubica los acordes de una página sobre tu letra, con o sin IA.
+- **Compartir hacia Mi Atril** (PWA instalada y APK): el texto compartido entra al asistente.
+- Botones de **Ollama**, **LM Studio** y **OpenRouter** en Ajustes de IA.
+### Corregido
+- En pantalla completa el autoscroll se frenaba solo y el doble toque no lo reanudaba. Ahora hay un botón de pausa/reanudar debajo del de salir. En pantalla completa, tocar un acorde ya no abre su digitación.
+
 ## [1.1.0]
 ### Agregado
 - Número de versión en *Más → Acerca de* y botón opcional *Buscar actualizaciones* (se activa con `project.json`).
