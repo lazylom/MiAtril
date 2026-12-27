@@ -189,6 +189,7 @@
     return { text: text, truncated: !!ch && ch.finish_reason === 'length' };
   }
 
+  var webBlocked = {}; // proveedor:modelo cuya busqueda web fue rechazada en esta sesion
   async function ask(prompt, opts) {
     opts = opts || {};
     var cfg = load();
@@ -198,10 +199,21 @@
     if (files.length && !supportsImages(cfg)) throw fail('image_rejected', 'El modelo configurado no lee imagenes');
     var ims = [];
     for (var i = 0; i < files.length; i++) ims.push(await prepareImage(files[i]));
-    var useWeb = !!opts.webSearch && prov.web && cfg.web !== false;
+    var wkey = cfg.provider + ':' + (cfg.model || '');
+    var useWeb = !!opts.webSearch && prov.web && cfg.web !== false && !webBlocked[wkey];
     var fn = cfg.provider === 'openai' ? askOpenAI : cfg.provider === 'gemini' ? askGemini : cfg.provider === 'compat' ? askCompat : askAnthropic;
-    var r = await fn(cfg, prompt, ims, useWeb, opts.signal);
+    var r, noWeb = false;
+    try { r = await fn(cfg, prompt, ims, useWeb, opts.signal); }
+    catch (e) {
+      // La busqueda web es una herramienta aparte: muchas cuentas gratis la rechazan al instante (cupo 0) aunque
+      // el modelo si tenga cupo. En ese caso se reintenta una vez sin busqueda y se avisa.
+      if (useWeb && e && (e.code === 'rate_limited' || e.code === 'web_search_unavailable')) {
+        r = await fn(cfg, prompt, ims, false, opts.signal);
+        webBlocked[wkey] = true; noWeb = true;
+      } else throw e;
+    }
     if (!String(r.text || '').trim()) throw fail('empty_completion', 'Respuesta vacia');
+    r.noWeb = noWeb;
     return r;
   }
   function supportsImages(cfg) { var v = PROVIDERS[cfg.provider].vision; return v === null ? cfg.vision !== false : v; }
@@ -209,13 +221,18 @@
   sample.json = function (prompt, opts) {
     return ask(prompt, opts).then(function (r) {
       if (r.truncated) throw fail('invalid_json', 'Respuesta cortada por el limite de largo', r.text);
-      return parseJsonTolerant(r.text);
+      var v = parseJsonTolerant(r.text);
+      if (r.noWeb && v && typeof v === 'object' && !Array.isArray(v)) {
+        v.warnings = (Array.isArray(v.warnings) ? v.warnings : []).concat(['Tu cuenta o plan no permite la búsqueda web con este modelo, así que la IA respondió sin buscar: lo que devuelve sale de su memoria y puede tener errores.']);
+        if ('sources' in v) v.sources = [];
+      }
+      return v;
     });
   };
   sample.limits = function () {
     var cfg = load(), prov = PROVIDERS[cfg.provider];
     return Promise.resolve({
-      maxPromptBytes: 262144, webSearch: !!prov.web && cfg.web !== false,
+      maxPromptBytes: 262144, webSearch: !!prov.web && cfg.web !== false && !webBlocked[cfg.provider + ':' + (cfg.model || '')],
       images: supportsImages(cfg) ? { maxCount: 5, maxInputBytes: 20 * 1024 * 1024, mediaTypes: MEDIA.slice() } : false
     });
   };
