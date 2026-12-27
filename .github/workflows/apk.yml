@@ -84,18 +84,31 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Faltan los secretos de firma: el APK saldrá con clave de prueba y no se podrá instalar encima de otra versión."
           fi
-      - name: Compilar el APK firmado
-        if: steps.sign.outputs.signed == 'true'
-        working-directory: android
+      - name: Agregar «Compartir hacia Mi Atril» (opcional)
+        id: share
+        continue-on-error: true
+        run: bash .github/share-patch.sh apply
+      - name: Compilar el APK
+        id: build
         env:
+          SIGNED: ${{ steps.sign.outputs.signed }}
+          SHARE: ${{ steps.share.outcome }}
           KS_PASS: ${{ secrets.KS_PASS }}
           KS_ALIAS: ${{ secrets.KS_ALIAS }}
           KS_KEY_PASS: ${{ secrets.KS_KEY_PASS }}
-        run: ./gradlew assembleRelease
-      - name: Compilar el APK de prueba
-        if: steps.sign.outputs.signed != 'true'
-        working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          TASK=assembleDebug
+          [ "$SIGNED" = "true" ] && TASK=assembleRelease
+          if (cd android && ./gradlew "$TASK"); then
+            echo "share=$([ "$SHARE" = "success" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          elif [ "$SHARE" = "success" ]; then
+            echo "::warning::Falló la compilación con «Compartir». Reintento sin esa función."
+            bash .github/share-patch.sh revert
+            (cd android && ./gradlew "$TASK")
+            echo "share=false" >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
       - name: Renombrar y verificar
         run: |
           if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
@@ -108,6 +121,7 @@ jobs:
             cp android/app/build/outputs/apk/debug/app-debug.apk MiAtril.apk
             echo "### APK de prueba (sin firma propia)" >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ "${{ steps.build.outputs.share }}" = "true" ]; then echo "Compartir hacia Mi Atril: incluido" >> "$GITHUB_STEP_SUMMARY"; else echo "Compartir hacia Mi Atril: NO incluido (falló y se compiló sin esa función)" >> "$GITHUB_STEP_SUMMARY"; fi
           sha256sum MiAtril.apk > MiAtril.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
