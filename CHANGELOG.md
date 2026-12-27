@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado `X.Y.Z`.
 
+## [1.2.1]
+### Corregido
+- Con Gemini gratis, «Buscar acordes/tablatura con IA» fallaba al instante con «cupo agotado» aunque importar fotos funcionara: la búsqueda web es una herramienta aparte que los planes gratis suelen rechazar. Ahora, si la rechaza, la app reintenta sin búsqueda, avisa que la respuesta sale de la memoria del modelo y no insiste en esa sesión.
+- Cuando el cupo sí está agotado, el aviso muestra el mensaje real del proveedor.
+
 ## [1.2.0]
 ### Agregado
 - **Completar con acordes**: asistente de 4 pasos (letra → canción → buscar → pegar acordes → revisar) que reubica los acordes de una página sobre tu letra, con o sin IA.

@@ -1426,7 +1426,7 @@
     if (c === 'not_granted') return 'No diste permiso para usar Claude en esta página. Podés volver a intentarlo y aceptar.';
     if (c === 'bad_key') return 'Falta la API key o no es válida. Revisala en Ajustes de IA.';
     if (c === 'web_search_unavailable') return 'Tu cuenta o ese modelo no tiene habilitada la búsqueda web. Activala en el panel del proveedor o desactivá esa opción en Ajustes de IA.';
-    if (c === 'rate_limited') return 'Se agotó el cupo de uso del proveedor (' + aiName() + '). Los planes gratuitos suelen tener un tope por minuto y otro por día, y cada foto o búsqueda web gasta bastante. Esperá un rato o hasta mañana, probá con menos fotos a la vez o con un modelo más liviano en Ajustes de IA.';
+    if (c === 'rate_limited') return 'Se agotó el cupo de uso del proveedor (' + aiName() + '). Los planes gratuitos suelen tener un tope por minuto y otro por día, y cada foto o búsqueda web gasta bastante. Esperá un rato o hasta mañana, probá con menos fotos a la vez o con un modelo más liviano en Ajustes de IA.' + (e && e.message && e.message !== 'Limite de uso' ? ' Mensaje del proveedor: «' + String(e.message).slice(0, 220) + '»' : '');
     if (c === 'image_rejected') return 'Alguna foto no se pudo usar (formato, tamaño o cantidad), o el modelo elegido no lee imágenes. Probá con otras, con menos fotos o con otro modelo.';
     if (c === 'invalid_json') return 'La respuesta no vino en el formato esperado. Probá de nuevo; si sigue, usá menos fotos a la vez.';
     if (c === 'refused') return aiName() + ' no pudo procesar eso. Probá con otras imágenes o de nuevo.';
