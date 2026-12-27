@@ -98,16 +98,16 @@ async function openSong(page) { await page.locator('.row').first().click(); awai
     await page.screenshot({ path: OUT + '/lector-metro.png' });
     // pantalla completa
     await page.getByRole('button', { name: 'Pantalla completa' }).click();
-    await page.waitForSelector('.zenbtn');
+    await page.waitForSelector('.zenbtn:not(.zenplay)');
     const vis = await page.evaluate(() => ['#top', '#dock', '#tabs', '.meta'].map((s) => { const e = document.querySelector(s); return !e || getComputedStyle(e).display === 'none'; }));
     check('pantalla completa: se oculta la interfaz', vis.every(Boolean), JSON.stringify(vis));
-    check('pantalla completa: queda el texto y el circulo', (await page.locator('#reader').isVisible()) && (await page.locator('.zenbtn').isVisible()));
+    check('pantalla completa: queda el texto y el circulo', (await page.locator('#reader').isVisible()) && (await page.locator('.zenbtn:not(.zenplay)').isVisible()));
     await page.screenshot({ path: OUT + '/lector-zen.png' });
     check('sin scroll horizontal en pantalla completa', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-    await page.locator('.zenbtn').click();
+    await page.locator('.zenbtn:not(.zenplay)').click();
     check('salir devuelve la interfaz', await page.locator('#dock').isVisible() && await page.locator('#top').isVisible());
     // Escape
-    await page.getByRole('button', { name: 'Pantalla completa' }).click(); await page.waitForSelector('.zenbtn', { state: 'visible' });
+    await page.getByRole('button', { name: 'Pantalla completa' }).click(); await page.waitForSelector('.zenbtn:not(.zenplay)', { state: 'visible' });
     await page.keyboard.press('Escape');
     check('Escape sale de pantalla completa', await page.locator('#top').isVisible());
     // el metronomo se detiene al volver a la biblioteca
@@ -149,7 +149,7 @@ async function openSong(page) { await page.locator('.row').first().click(); awai
     check('leer -> atras -> biblioteca', (await page.locator('.row').count()) > 0 && (await hash()) === '#lista' || (await page.locator('.row').count()) > 0);
     check('no salio de la app', (await page.evaluate(() => window.__exited)) === 0);
     await openSong(page);
-    await page.getByLabel('Pantalla completa').click(); await page.waitForSelector('.zenbtn', { state: 'visible' });
+    await page.getByLabel('Pantalla completa').click(); await page.waitForSelector('.zenbtn:not(.zenplay)', { state: 'visible' });
     await back();
     check('atras en pantalla completa: solo sale de pantalla completa', (await page.locator('#reader').isVisible()) && (await page.locator('#top').isVisible()));
     await page.locator('.ibtn[aria-label="Editar canción"]').count();

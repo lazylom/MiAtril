@@ -62,7 +62,7 @@ const order = (page) => page.locator('.setrow .row b').allInnerTexts();
   // pantalla completa oculta la barra
   await page.getByRole('button', { name: 'Pantalla completa' }).click(); await page.waitForSelector('.zenbtn', { state: 'visible' });
   check('pantalla completa oculta la barra del repertorio', !(await page.locator('.setbar').isVisible()));
-  await page.locator('.zenbtn').click();
+  await page.locator('.zenbtn:not(.zenplay)').click();
   // volver desde el lector lleva al repertorio
   await page.getByLabel('Volver al repertorio').click(); await page.waitForSelector('#set-play');
   check('Volver desde la cancion lleva al repertorio', (await page.locator('.ttl').innerText()) === 'Fogón del sábado');
